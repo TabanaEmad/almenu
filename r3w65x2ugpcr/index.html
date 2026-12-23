@@ -121,6 +121,10 @@ details.setup summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--
 details.setup ol{margin:8px 0 0;padding-inline-start:18px;font-size:13px;color:var(--ink2);line-height:1.9}
 .tok{display:grid;gap:8px}
 .note{font-size:12px;color:var(--ink2);background:var(--cream);border-radius:10px;padding:9px 11px;line-height:1.7}
+@keyframes ogflash{0%{background:#fff3d0;box-shadow:0 0 0 2px var(--gold)}70%{background:#fff8e6;box-shadow:0 0 0 2px var(--gold)}100%{background:transparent;box-shadow:none}}
+.ogroup--new{animation:ogflash 1.4s ease-out;border-radius:10px}
+.ochoice--new{animation:ogflash 1.4s ease-out;border-radius:8px}
+.opts__count{font-size:12px;color:var(--ink2);margin-inline-start:6px}
 </style>
 </head>
 <body>
@@ -132,7 +136,7 @@ details.setup ol{margin:8px 0 0;padding-inline-start:18px;font-size:13px;color:v
   </div>
   <div class="top__side">
     <a class="btn btn--sm btn--ghost" id="viewSite" href="../" target="_blank" rel="noopener">افتح المنيو</a>
-    <button class="btn btn--sm btn--ghost" id="settingsBtn" title="إعدادات الريبو" aria-label="إعدادات الريبو">⚙</button>
+    <button type="button" class="btn btn--sm btn--ghost" id="settingsBtn" title="إعدادات الريبو" aria-label="إعدادات الريبو">⚙</button>
   </div>
 </header>
 
@@ -145,8 +149,8 @@ details.setup ol{margin:8px 0 0;padding-inline-start:18px;font-size:13px;color:v
     <div class="tok">
       <input class="in" id="tokenInput" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="github_pat_...">
       <div class="row">
-        <button class="btn btn--primary" id="saveTokenBtn">احفظ التوكن</button>
-        <button class="btn btn--ghost" id="clearTokenBtn">امسح التوكن</button>
+        <button type="button" class="btn btn--primary" id="saveTokenBtn">احفظ التوكن</button>
+        <button type="button" class="btn btn--ghost" id="clearTokenBtn">امسح التوكن</button>
       </div>
     </div>
     <details class="setup">
@@ -171,19 +175,19 @@ details.setup ol{margin:8px 0 0;padding-inline-start:18px;font-size:13px;color:v
       <label class="lbl">مسار ملف البيانات<input class="in" id="cfgPath" dir="ltr"></label>
     </div>
     <div class="row">
-      <button class="btn btn--primary" id="saveCfgBtn">احفظ الإعدادات</button>
-      <button class="btn btn--ghost" id="closeCfgBtn">إلغاء</button>
+      <button type="button" class="btn btn--primary" id="saveCfgBtn">احفظ الإعدادات</button>
+      <button type="button" class="btn btn--ghost" id="closeCfgBtn">إلغاء</button>
     </div>
     <div class="row">
-      <button class="btn btn--ghost" id="resetTokenBtn">تغيير التوكن (امسحه من الجهاز)</button>
+      <button type="button" class="btn btn--ghost" id="resetTokenBtn">تغيير التوكن (امسحه من الجهاز)</button>
     </div>
     <p class="note">الافتراضي: TabanaEmad / almenu / main / data.json — صور الأصناف بتترفع في فولدر img.</p>
   </section>
 
   <div class="toolbar">
-    <button class="btn btn--sm" id="reloadBtn">تحديث من جيتهاب</button>
-    <button class="btn btn--sm" id="revertBtn">رجّع آخر نسخة منشورة</button>
-    <button class="btn btn--sm" id="previewBtn">معاينة</button>
+    <button type="button" class="btn btn--sm" id="reloadBtn">تحديث من جيتهاب</button>
+    <button type="button" class="btn btn--sm" id="revertBtn">رجّع آخر نسخة منشورة</button>
+    <button type="button" class="btn btn--sm" id="previewBtn">معاينة</button>
   </div>
 
   <div id="editor"></div>
@@ -192,7 +196,7 @@ details.setup ol{margin:8px 0 0;padding-inline-start:18px;font-size:13px;color:v
 
 <div class="bar">
   <div class="bar__info" id="dirtyInfo">مفيش تغييرات</div>
-  <button class="btn btn--primary" id="saveBtn" disabled>حفظ ونشر</button>
+  <button type="button" class="btn btn--primary" id="saveBtn" disabled>حفظ ونشر</button>
 </div>
 
 <script>
@@ -308,9 +312,25 @@ function payload(){
   return copy;
 }
 function serialize(){ return JSON.stringify(payload(),null,2)+'\n'; }
+function revealGroup(itemId, gi, ci){
+  setTimeout(function(){
+    var art=document.querySelector('[data-id="'+itemId+'"]'); if(!art) return;
+    var gs=art.querySelectorAll('.ogroup'); var g=gs[gi]; if(!g) return;
+    g.classList.add('ogroup--new');
+    try{ g.scrollIntoView({block:'center'}); }catch(e){ try{ g.scrollIntoView(); }catch(e2){} }
+    if(ci!=null){ var ch=g.querySelectorAll('.ochoice')[ci]; if(ch) ch.classList.add('ochoice--new'); }
+    setTimeout(function(){ g.classList.remove('ogroup--new'); }, 1500);
+  }, 40);
+}
 function groupsOf(it){
   if(!it) return [];
-  if(it.options) return it.options;
+  if(Array.isArray(it.options)) return it.options;
+  if(it.options && typeof it.options==='object'){
+    var g0=it.options;
+    it.options=[{label:g0.label||'',required:g0.required!==false,multiple:!!g0.multiple,choices:(g0.choices||[]).map(function(c){return {name:c.name,extra:Number(c.extra)||0}})}];
+    return it.options;
+  }
+  if(it.options) delete it.options;
   if(it.option&&it.option.choices){ it.options=[{label:it.option.label||'',required:true,multiple:false,choices:it.option.choices.map(function(c){return {name:c.name,extra:Number(c.extra)||0}})}]; return it.options; }
   it.options=[];
   return it.options;
@@ -375,8 +395,8 @@ function itemHTML(it){
   h+='<div class="it__prow">';
   h+='<input class="in it__price" data-f="price" type="number" inputmode="numeric" min="0" step="1" value="'+(Number(it.price)||0)+'" aria-label="السعر">';
   h+='<span class="it__cur">ج.م</span>';
-  h+='<button class="btn btn--sm btn--ghost" data-act="toggle">'+(off?'رجّعه ظاهر':'وقفه')+'</button>';
-  h+='<button class="btn btn--sm btn--ghost" data-act="more">تعديل</button>';
+  h+='<button type="button" class="btn btn--sm btn--ghost" data-act="toggle">'+(off?'رجّعه ظاهر':'وقفه')+'</button>';
+  h+='<button type="button" class="btn btn--sm btn--ghost" data-act="more">تعديل</button>';
   h+='</div>';
   h+='<div class="it__panel"'+(st.openId===it.id?'':' hidden')+'>';
   h+='<label class="lbl">الوصف<textarea class="in" data-f="desc" rows="2">'+esc(it.desc||'')+'</textarea></label>';
@@ -386,28 +406,28 @@ function itemHTML(it){
   h+='</div>';
   h+='<div class="photoRow">';
   h+='<label class="btn btn--sm btn--ghost fileBtn">رفع صورة<input type="file" accept="image/*" data-act="photo" hidden></label>';
-  if(it.photo) h+='<button class="btn btn--sm btn--ghost" data-act="photoclear">امسح الصورة</button>';
+  if(it.photo) h+='<button type="button" class="btn btn--sm btn--ghost" data-act="photoclear">امسح الصورة</button>';
   h+='<span class="hint">أفضل مقاس: مربّع، أقل من ٢ ميجا.</span>';
   h+='</div>';
   h+='<div class="tags">'+tags+'</div>';
   var gs=groupsOf(it);
   h+='<div class="opts">';
-  h+='<div class="opts__head"><strong>الخيارات / معاه إيه</strong><button class="btn btn--sm btn--ghost" data-act="addgroup">+ مجموعة</button></div>';
+  h+='<div class="opts__head"><strong>الخيارات / معاه إيه</strong><span class="hint opts__count">('+gs.length+' مجموعة)</span><button type="button" class="btn btn--sm btn--ghost" data-act="addgroup">+ مجموعة</button></div>';
   if(!gs.length) h+='<p class="hint">مفيش خيارات. تقدر تضيف مجموعة زي «الحجم» أو «معاه إيه»، وتحط فيها اختيارات بفرق سعر.</p>';
   gs.forEach(function(g,gi){
     h+='<div class="ogroup">';
-    h+='<div class="ogroup__head"><input class="in ogroup__label" data-gf="label" data-gi="'+gi+'" value="'+esc(g.label||'')+'" placeholder="اسم المجموعة (مثال: الحجم)"><button class="btn btn--sm btn--ghost" data-act="delgroup" data-gi="'+gi+'">حذف</button></div>';
+    h+='<div class="ogroup__head"><input class="in ogroup__label" data-gf="label" data-gi="'+gi+'" value="'+esc(g.label||'')+'" placeholder="اسم المجموعة (مثال: الحجم)"><button type="button" class="btn btn--sm btn--ghost" data-act="delgroup" data-gi="'+gi+'">حذف</button></div>';
     h+='<div class="ogroup__flags"><label class="tag"><input type="checkbox" data-gf="required" data-gi="'+gi+'"'+(g.required!==false?' checked':'')+'> إجباري</label><label class="tag"><input type="checkbox" data-gf="multiple" data-gi="'+gi+'"'+(g.multiple?' checked':'')+'> اختيار متعدد</label></div>';
     (g.choices||[]).forEach(function(c,ci){
       h+='<div class="ochoice">';
       h+='<input class="in" data-cf="name" data-gi="'+gi+'" data-ci="'+ci+'" value="'+esc(c.name||'')+'" placeholder="اسم الاختيار">';
       h+='<input class="in ochoice__extra" type="number" inputmode="numeric" min="0" step="1" data-cf="extra" data-gi="'+gi+'" data-ci="'+ci+'" value="'+(Number(c.extra)||0)+'" placeholder="+سعر">';
-      h+='<button class="btn btn--sm btn--ghost" data-act="cup" data-gi="'+gi+'" data-ci="'+ci+'" aria-label="لأعلى">▲</button>';
-      h+='<button class="btn btn--sm btn--ghost" data-act="cdown" data-gi="'+gi+'" data-ci="'+ci+'" aria-label="لأقل">▼</button>';
-      h+='<button class="btn btn--sm btn--ghost" data-act="delchoice" data-gi="'+gi+'" data-ci="'+ci+'" aria-label="حذف الاختيار">✕</button>';
+      h+='<button type="button" class="btn btn--sm btn--ghost" data-act="cup" data-gi="'+gi+'" data-ci="'+ci+'" aria-label="لأعلى">▲</button>';
+      h+='<button type="button" class="btn btn--sm btn--ghost" data-act="cdown" data-gi="'+gi+'" data-ci="'+ci+'" aria-label="لأقل">▼</button>';
+      h+='<button type="button" class="btn btn--sm btn--ghost" data-act="delchoice" data-gi="'+gi+'" data-ci="'+ci+'" aria-label="حذف الاختيار">✕</button>';
       h+='</div>';
     });
-    h+='<button class="btn btn--sm btn--ghost" data-act="addchoice" data-gi="'+gi+'">+ اختيار</button>';
+    h+='<button type="button" class="btn btn--sm btn--ghost" data-act="addchoice" data-gi="'+gi+'">+ اختيار</button>';
     h+='</div>';
   });
   if(gs.length){
@@ -415,7 +435,7 @@ function itemHTML(it){
     h+='<div><span class="optsum">السعر النهائي: '+(pr.min===pr.max?pr.min+' ج.م':'من '+pr.min+' لـ '+pr.max+' ج.م')+'</span></div>';
   }
   h+='</div>';
-  h+='<div class="danger"><button class="btn btn--sm btn--danger" data-act="del">احذف الصنف</button></div>';
+  h+='<div class="danger"><button type="button" class="btn btn--sm btn--danger" data-act="del">احذف الصنف</button></div>';
   h+='</div></article>';
   return h;
 }
@@ -439,7 +459,7 @@ function renderEditor(){
     var its=st.data.items.filter(function(i){ return i.section===sec.id; });
     h+='<section class="sec">';
     h+='<div class="sec__head"><h3>'+esc(sec.name)+'</h3><span class="sec__count">'+its.length+' صنف</span>';
-    h+='<button class="btn btn--sm btn--ghost" data-act="add" data-sec="'+esc(sec.id)+'">+ صنف</button></div>';
+    h+='<button type="button" class="btn btn--sm btn--ghost" data-act="add" data-sec="'+esc(sec.id)+'">+ صنف</button></div>';
     its.forEach(function(it){ h+=itemHTML(it); });
     if(!its.length) h+='<p class="empty">مفيش أصناف في القسم ده.</p>';
     h+='</section>';
@@ -664,18 +684,25 @@ document.addEventListener('click', function(e){
   }
   if(act==='addgroup'||act==='delgroup'||act==='addchoice'||act==='delchoice'||act==='cup'||act==='cdown'){
     var oi=id?findItem(id):null; if(!oi) return;
-    var og=groupsOf(oi);
-    var gi=Number(btn.getAttribute('data-gi')), ci=Number(btn.getAttribute('data-ci'));
-    var ogroup=og[gi];
-    if(act==='addgroup'){ og.push({label:'',required:true,multiple:false,choices:[{name:'',extra:0}]}); }
-    if(act==='delgroup'){ if(!confirm('تحذف المجموعة دي بكل اختياراتها؟')) return; og.splice(gi,1); }
-    if(ogroup){
-      if(act==='addchoice'){ ogroup.choices=ogroup.choices||[]; ogroup.choices.push({name:'',extra:0}); }
-      if(act==='delchoice'){ ogroup.choices.splice(ci,1); }
-      if(act==='cup'&&ci>0){ var arr=ogroup.choices; arr.splice(ci-1,0,arr.splice(ci,1)[0]); }
-      if(act==='cdown'&&ci<ogroup.choices.length-1){ var arr2=ogroup.choices; arr2.splice(ci+1,0,arr2.splice(ci,1)[0]); }
-    }
+    var og, gi, ci, ogroup;
+    try{
+      og=groupsOf(oi);
+      gi=Number(btn.getAttribute('data-gi')); ci=Number(btn.getAttribute('data-ci'));
+      ogroup=og[gi];
+      if(act==='addgroup'){ og.push({label:'',required:true,multiple:false,choices:[{name:'',extra:0}]}); }
+      if(act==='delgroup'){ if(!confirm('تحذف المجموعة دي بكل اختياراتها؟')) return; og.splice(gi,1); }
+      if(ogroup){
+        if(act==='addchoice'){ ogroup.choices=ogroup.choices||[]; ogroup.choices.push({name:'',extra:0}); }
+        if(act==='delchoice'){ ogroup.choices.splice(ci,1); }
+        if(act==='cup'&&ci>0){ var arr=ogroup.choices; arr.splice(ci-1,0,arr.splice(ci,1)[0]); }
+        if(act==='cdown'&&ci<ogroup.choices.length-1){ var arr2=ogroup.choices; arr2.splice(ci+1,0,arr2.splice(ci,1)[0]); }
+      }
+    }catch(err){ setStatus('error','مشكلة في الخيارات: '+(err&&err.message||err)); return; }
+    st.openId=oi.id;
     touch(); renderEditor();
+    var giSel=(act==='addgroup')?og.length-1:gi;
+    var ciSel=(act==='addchoice'&&ogroup&&ogroup.choices)?ogroup.choices.length-1:null;
+    revealGroup(oi.id, giSel, ciSel);
     return;
   }
   if(act==='add'){
