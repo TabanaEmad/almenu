@@ -189,7 +189,8 @@ var TAGLBL={popular:'الأكثر طلبًا',spicy:'حار',veg:'نباتي',ne
 var SITE=(function(){
   var p=location.pathname.replace(/index\.html?$/i,'');
   p=p.replace(/\/+$/,'');
-  return p.replace(/\/admin$/,'');
+  p=p.replace(/\/[^\/]+$/,'');
+  return p;
 })();
 
 function readLS(k,d){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
