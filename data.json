@@ -8,7 +8,7 @@
     "short": "أكل بيتي على أصوله، معمول في نفس اليوم.",
     "address": "شارع الشبان المسلمين، أمام الغرفة التجارية، شبين الكوم، المنوفية",
     "area": "شبين الكوم",
-    "phone": "01000000001",
+    "phone": "0109 396 0624",
     "phoneIntl": "+201000000001",
     "mapUrl": "https://www.google.com/maps/search/?api=1&query=Lokma%20-%20%D9%84%D9%82%D9%85%D8%A9%20%D8%B4%D8%A7%D8%B1%D8%B9%20%D8%A7%D9%84%D8%B4%D8%A8%D8%A7%D9%86%20%D8%A7%D9%84%D9%85%D8%B3%D9%84%D9%85%D9%8A%D9%86%D8%8C%20%D8%A3%D9%85%D8%A7%D9%85%20%D8%A7%D9%84%D8%BA%D8%B1%D9%81%D8%A9%20%D8%A7%D9%84%D8%AA%D8%AC%D8%A7%D8%B1%D9%8A%D8%A9%D8%8C%20%D8%B4%D8%A8%D9%8A%D9%86%20%D8%A7%D9%84%D9%83%D9%88%D9%85%D8%8C%20%D8%A7%D9%84%D9%85%D9%86%D9%88%D9%81%D9%8A%D8%A9",
     "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=Lokma%20-%20%D9%84%D9%82%D9%85%D8%A9%20%D8%B4%D8%A7%D8%B1%D8%B9%20%D8%A7%D9%84%D8%B4%D8%A8%D8%A7%D9%86%20%D8%A7%D9%84%D9%85%D8%B3%D9%84%D9%85%D9%8A%D9%86%D8%8C%20%D8%A3%D9%85%D8%A7%D9%85%20%D8%A7%D9%84%D8%BA%D8%B1%D9%81%D8%A9%20%D8%A7%D9%84%D8%AA%D8%AC%D8%A7%D8%B1%D9%8A%D8%A9%D8%8C%20%D8%B4%D8%A8%D9%8A%D9%86%20%D8%A7%D9%84%D9%83%D9%88%D9%85%D8%8C%20%D8%A7%D9%84%D9%85%D9%86%D9%88%D9%81%D9%8A%D8%A9",
@@ -711,42 +711,6 @@
         "veg"
       ],
       "photo": "basbousa-GIZSIVUL.jpg"
-    },
-    {
-      "id": "nmy06l4ft",
-      "section": "desserts",
-      "name": "صنف تجربة",
-      "desc": "",
-      "price": 100,
-      "tags": [],
-      "options": [
-        {
-          "label": "الحجم",
-          "required": true,
-          "multiple": false,
-          "choices": [
-            {
-              "name": "وسط",
-              "extra": 0
-            },
-            {
-              "name": "كبير",
-              "extra": 20
-            }
-          ]
-        },
-        {
-          "label": "إضافات",
-          "required": false,
-          "multiple": true,
-          "choices": [
-            {
-              "name": "جبنة",
-              "extra": 10
-            }
-          ]
-        }
-      ]
     }
   ]
 }
