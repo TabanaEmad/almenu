@@ -134,7 +134,8 @@
           }
         ]
       },
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.jpg",
+      "hidden": true
     },
     {
       "id": "pastirma-eggs",
