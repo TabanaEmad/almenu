@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "demo": false,
   "brand": {
     "name": "Lokma - لقمة",
     "latin": "El Tabliya",
@@ -132,7 +133,8 @@
             "extra": 0
           }
         ]
-      }
+      },
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "pastirma-eggs",
@@ -140,7 +142,8 @@
       "name": "بيض بالبسطرمة",
       "latin": "Eggs with Pastirma",
       "desc": "بيض مخفوق بالبسطرمة الإسكندراني والزبدة، طبق يفطر قلبك.",
-      "price": 85
+      "price": 85,
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "feteer",
@@ -217,7 +220,8 @@
       "price": 90,
       "tags": [
         "veg"
-      ]
+      ],
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "mahshi-cabbage",
@@ -228,7 +232,8 @@
       "price": 95,
       "tags": [
         "veg"
-      ]
+      ],
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "moussaka",
@@ -239,7 +244,8 @@
       "price": 90,
       "tags": [
         "veg"
-      ]
+      ],
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "shawarma-beef",
@@ -263,7 +269,8 @@
       "price": 95,
       "tags": [
         "popular"
-      ]
+      ],
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "hawawshi",
@@ -274,7 +281,8 @@
       "price": 90,
       "tags": [
         "spicy"
-      ]
+      ],
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "liver-alex",
@@ -285,7 +293,8 @@
       "price": 85,
       "tags": [
         "spicy"
-      ]
+      ],
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "sausage",
@@ -293,7 +302,8 @@
       "name": "سجق بلدي",
       "latin": "Sausage",
       "desc": "سجق بلدي متسبّك بالطماطم والفلفل، في عيش فينو.",
-      "price": 80
+      "price": 80,
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "falafel-sandwich",
@@ -333,7 +343,8 @@
             "extra": 30
           }
         ]
-      }
+      },
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "kebab",
@@ -385,7 +396,8 @@
             "extra": 30
           }
         ]
-      }
+      },
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "shish-tawook",
@@ -410,7 +422,8 @@
             "extra": 30
           }
         ]
-      }
+      },
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "lamb-ribs",
@@ -444,7 +457,8 @@
       "name": "حمام محشي",
       "latin": "Stuffed Pigeon",
       "desc": "حمام بلدي محشي رز بالفريك، محمّر في الفرن.",
-      "price": 240
+      "price": 240,
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "koshary",
@@ -473,7 +487,8 @@
             "extra": 40
           }
         ]
-      }
+      },
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "molokhia",
@@ -484,7 +499,8 @@
       "price": 150,
       "tags": [
         "popular"
-      ]
+      ],
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "bamia",
@@ -492,7 +508,8 @@
       "name": "بامية باللحمة",
       "latin": "Okra with Beef",
       "desc": "بامية صغيرة مطبوخة بصلصة الطماطم واللحمة الضاني.",
-      "price": 180
+      "price": 180,
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "fattah",
@@ -500,7 +517,8 @@
       "name": "فتة لحمة",
       "latin": "Fattah",
       "desc": "رز وعيش محمّص وسمنة بلدي وخل وتوم، وفوقهم لحمة مسلوقة.",
-      "price": 190
+      "price": 190,
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "rice-mammar",
@@ -511,7 +529,8 @@
       "price": 120,
       "tags": [
         "veg"
-      ]
+      ],
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "chicken-pan",
@@ -519,7 +538,8 @@
       "name": "فرخة مشوية (نص)",
       "latin": "Roast Chicken",
       "desc": "نص فرخة بلدي متبّلة ومشوية في الفرن مع بطاطس.",
-      "price": 210
+      "price": 210,
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "spanish-latte",
@@ -543,7 +563,8 @@
             "extra": 5
           }
         ]
-      }
+      },
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "turkish-coffee",
@@ -590,7 +611,8 @@
       "price": 95,
       "tags": [
         "new"
-      ]
+      ],
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "mint-tea",
@@ -601,7 +623,8 @@
       "price": 25,
       "tags": [
         "veg"
-      ]
+      ],
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "mango-juice",
@@ -612,7 +635,8 @@
       "price": 70,
       "tags": [
         "veg"
-      ]
+      ],
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "lemon-mint",
@@ -623,7 +647,8 @@
       "price": 55,
       "tags": [
         "veg"
-      ]
+      ],
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "om-ali",
@@ -635,7 +660,8 @@
       "tags": [
         "popular",
         "veg"
-      ]
+      ],
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "rice-pudding",
@@ -646,7 +672,8 @@
       "price": 55,
       "tags": [
         "veg"
-      ]
+      ],
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "kunafa",
@@ -670,7 +697,8 @@
       "price": 75,
       "tags": [
         "new"
-      ]
+      ],
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "basbousa",
