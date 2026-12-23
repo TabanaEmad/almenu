@@ -709,6 +709,36 @@
         "veg"
       ],
       "photo": "basbousa-GIZSIVUL.jpg"
+    },
+    {
+      "id": "nmy071vsl",
+      "section": "breakfast",
+      "name": "لقمة",
+      "desc": "فول + طعمية +بطاطس + باذنجان + مخلل+ طحينة + سلطة + عيش",
+      "price": 130,
+      "tags": [
+        "popular",
+        "new"
+      ],
+      "options": [
+        {
+          "label": "",
+          "required": false,
+          "multiple": true,
+          "choices": [
+            {
+              "name": "فردين",
+              "extra": 100
+            },
+            {
+              "name": "3 افراد",
+              "extra": 180
+            }
+          ]
+        }
+      ],
+      "latin": "Lokma",
+      "photo": "img/nmy071vsl-my0728vh.jpg"
     }
   ]
 }
