@@ -92,7 +92,8 @@
         "veg"
       ],
       "featured": true,
-      "photo": "foul-2AETKUXT.jpg"
+      "photo": "foul-2AETKUXT.jpg",
+      "hidden": true
     },
     {
       "id": "taameya",
