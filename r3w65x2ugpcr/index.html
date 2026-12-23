@@ -136,7 +136,7 @@ details.setup ol{margin:8px 0 0;padding-inline-start:18px;font-size:13px;color:v
   </div>
   <div class="top__side">
     <a class="btn btn--sm btn--ghost" id="viewSite" href="../" target="_blank" rel="noopener">افتح المنيو</a>
-    <button type="button" class="btn btn--sm btn--ghost" id="settingsBtn" title="إعدادات الريبو" aria-label="إعدادات الريبو">⚙</button>
+    <button type="button" class="btn btn--sm btn--ghost" id="settingsBtn" title="إعدادات النشر" aria-label="إعدادات النشر">⚙</button>
   </div>
 </header>
 
@@ -144,48 +144,40 @@ details.setup ol{margin:8px 0 0;padding-inline-start:18px;font-size:13px;color:v
 
 <main>
   <section class="card" id="setupCard" hidden>
-    <h2>توكن GitHub</h2>
-    <p>الصفحة دي بتعدّل الموقع المنشور نفسه، عشان كده محتاجة توكن GitHub. التوكن بيتخزن على الجهاز ده بس، ومش بيتبعت لأي حد.</p>
+    <h2>مفتاح النشر</h2>
+    <p>الصفحة دي بتعدّل الموقع المنشور نفسه، عشان كده محتاجة مفتاح النشر. المفتاح بيتخزن على الجهاز ده بس، ومش بيتبعت لأي حد.</p>
     <div class="tok">
-      <input class="in" id="tokenInput" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="github_pat_...">
+      <input class="in" id="tokenInput" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="الصق المفتاح هنا">
       <div class="row">
-        <button type="button" class="btn btn--primary" id="saveTokenBtn">احفظ التوكن</button>
-        <button type="button" class="btn btn--ghost" id="clearTokenBtn">امسح التوكن</button>
+        <button type="button" class="btn btn--primary" id="saveTokenBtn">احفظ المفتاح</button>
+        <button type="button" class="btn btn--ghost" id="clearTokenBtn">امسح المفتاح</button>
       </div>
     </div>
-    <details class="setup">
-      <summary>إزاي تجيب التوكن؟ (مرة واحدة بس)</summary>
-      <ol>
-        <li>افتح github.com → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token.</li>
-        <li>Repository access: اختار <b>Only select repositories</b> وحدد ريبو المنيو.</li>
-        <li>Permissions → Repository permissions → <b>Contents: Read and write</b>. مفيش حاجة تانية مطلوبة.</li>
-        <li>Generate token وانسخه والصقه فوق.</li>
-      </ol>
-    </details>
+    <p class="note">لو المفتاح مش متسجل على الجهاز ده، اطلب مفتاح النشر من اللي بيدير الموقع.</p>
   </section>
 
   <section class="card" id="settingsCard" hidden>
-    <h2>إعدادات الريبو</h2>
+    <h2>إعدادات النشر</h2>
     <div class="two">
       <label class="lbl">صاحب الحساب<input class="in" id="cfgOwner" dir="ltr"></label>
-      <label class="lbl">اسم الريبو<input class="in" id="cfgRepo" dir="ltr"></label>
+      <label class="lbl">اسم الموقع<input class="in" id="cfgRepo" dir="ltr"></label>
     </div>
     <div class="two">
       <label class="lbl">الفرع<input class="in" id="cfgBranch" dir="ltr"></label>
-      <label class="lbl">مسار ملف البيانات<input class="in" id="cfgPath" dir="ltr"></label>
+      <label class="lbl">مسار البيانات<input class="in" id="cfgPath" dir="ltr"></label>
     </div>
     <div class="row">
       <button type="button" class="btn btn--primary" id="saveCfgBtn">احفظ الإعدادات</button>
       <button type="button" class="btn btn--ghost" id="closeCfgBtn">إلغاء</button>
     </div>
     <div class="row">
-      <button type="button" class="btn btn--ghost" id="resetTokenBtn">تغيير التوكن (امسحه من الجهاز)</button>
+      <button type="button" class="btn btn--ghost" id="resetTokenBtn">امسح المفتاح من الجهاز</button>
     </div>
-    <p class="note">الافتراضي: TabanaEmad / almenu / main / data.json — صور الأصناف بتترفع في فولدر img.</p>
+    <p class="note">الإعدادات الافتراضية مضبوطة وجاهزة. صور الأصناف بتترفع لوحدها.</p>
   </section>
 
   <div class="toolbar">
-    <button type="button" class="btn btn--sm" id="reloadBtn">تحديث من جيتهاب</button>
+    <button type="button" class="btn btn--sm" id="reloadBtn">تحديث البيانات</button>
     <button type="button" class="btn btn--sm" id="revertBtn">رجّع آخر نسخة منشورة</button>
     <button type="button" class="btn btn--sm" id="previewBtn">معاينة</button>
   </div>
@@ -268,12 +260,12 @@ function headers(){
 }
 function apiErr(r){
   var m;
-  if(r.status===401) m='التوكن مرفوض. اتأكد إنك لصقته كامل وإنه لسه صالح.';
-  else if(r.status===403) m='التوكن مش معاه صلاحية كتابة على ريبو '+cfg.owner+'/'+cfg.repo+'. لازم يكون فيه Contents: Read and write.';
-  else if(r.status===404) m='مش لاقي الريبو '+cfg.owner+'/'+cfg.repo+' أو الملف '+cfg.path+'. اتأكد من الأسماء والفرع، وإن التوكن مختار عليه الريبو ده.';
-  else if(r.status===409||r.status===422) m='في تعديل تاني حصل على نفس الملف في نفس اللحظة. اضغط «تحديث من جيتهاب» وبعدها كرر الحفظ.';
-  else if(r.status>=500) m='جيتهاب مش مستجيب دلوقتي. جرّب تاني بعد شوية.';
-  else m='جيتهاب رفض الطلب ('+r.status+').';
+  if(r.status===401) m='المفتاح مرفوض. اتأكد إنك لصقته كامل وإنه لسه صالح.';
+  else if(r.status===403) m='المفتاح مش مسموح له يعدّل الموقع ده. جرّب مفتاح تاني.';
+  else if(r.status===404) m='مش لاقي ملف البيانات. جرّب «تحديث البيانات» تاني.';
+  else if(r.status===409||r.status===422) m='في تعديل تاني حصل في نفس اللحظة. اضغط «تحديث البيانات» وبعدها كرر الحفظ.';
+  else if(r.status>=500) m='السيرفر مش مستجيب دلوقتي. جرّب تاني بعد شوية.';
+  else m='مشكلة في الحفظ، جرّب تاني.';
   var e=new Error(m); e.status=r.status; return e;
 }
 function ghGet(){
@@ -499,25 +491,25 @@ function showSetup(show){
   $('#setupCard').hidden = !show;
 }
 function load(){
-  if(!token){ showSetup(true); setStatus('warn','محتاج توكن GitHub عشان تقدر تحفظ'); return; }
+  if(!token){ showSetup(true); setStatus('warn','محتاج مفتاح النشر عشان تقدر تحفظ'); return; }
   showSetup(false);
-  setStatus('busy','بجيب البيانات من جيتهاب…');
+  setStatus('busy','بجيب البيانات…');
   ghGet().then(function(f){
     if(f.missing){
-      setStatus('busy','مفيش ملف بيانات على الريبو — بجيب النسخة المنشورة…');
+      setStatus('busy','مفيش بيانات محفوظة — بجيب النسخة المنشورة…');
       return fetch(SITE+'/data.json?cb='+Date.now(),{cache:'no-store'}).then(function(r){
-        if(!r.ok) throw new Error('مفيش data.json على الريبو ولا على الموقع. ('+r.status+')');
+        if(!r.ok) throw new Error('مش لاقي بيانات على الموقع. ('+r.status+')');
         return r.json();
       }).then(function(d){
         st.data=d; st.sha=null; st.base=serialize(); st.ready=true; st.dirty=false;
         renderAll();
-        setStatus('warn','البيانات اتجابت من الموقع المنشور. أول «حفظ» هيعمل الملف على الريبو.');
+        setStatus('warn','البيانات اتجابت من الموقع المنشور. أول «حفظ» هيثبّتها.');
       });
     }
     st.data=JSON.parse(f.text);
     st.sha=f.sha; st.base=f.text; st.ready=true; st.dirty=false;
     renderAll();
-    setStatus('ok','جاهز — البيانات متزامنة مع جيتهاب');
+    setStatus('ok','جاهز ✓');
   }).catch(function(e){
     st.ready=false; updateBar();
     setStatus('error', e.message||'مش قادر أجيب البيانات.');
@@ -572,7 +564,7 @@ function waitPublished(text){
             setStatus('ok','اتنشر ✓ التغيير ظاهر للزوار دلوقتي');
             return true;
           }
-          setStatus('build','اتحفظ ✓ — جيتهاب بيبني الموقع… ('+Math.round((Date.now()-t0)/1000)+' ثانية)');
+          setStatus('build','الموقع بيتحدّث… ('+Math.round((Date.now()-t0)/1000)+' ثانية)');
           return loop();
         });
       }).catch(function(){ return loop(); });
@@ -581,8 +573,8 @@ function waitPublished(text){
 }
 
 function save(){
-  if(!token){ showSetup(true); setStatus('warn','محتاج توكن GitHub الأول'); return; }
-  if(!st.data){ setStatus('error','لسه مجبتش البيانات. اضغط «تحديث من جيتهاب».'); return; }
+  if(!token){ showSetup(true); setStatus('warn','محتاج مفتاح النشر الأول'); return; }
+  if(!st.data){ setStatus('error','لسه محتاج تحميل البيانات. اضغط «تحديث البيانات».'); return; }
   if(st.busy) return;
   st.busy=true; updateBar();
   setStatus('busy','بيتحفظ…');
@@ -599,7 +591,7 @@ function save(){
     st.sha = (res && res.content && res.content.sha) || st.sha;
     st.base = text; st.dirty=false;
     renderAll();
-    setStatus('build','اتحفظ ✓ — جيتهاب بيبني الموقع (حوالي ٩٠ ثانية)…');
+    setStatus('build','الموقع بيتحدّث (حوالي دقيقة ونص)…');
     return waitPublished(text);
   }).catch(function(e){
     if(e && e.status===401){ token=''; localStorage.removeItem(TOK_KEY); showSetup(true); }
@@ -639,7 +631,7 @@ function uploadPhoto(id,file){
   setStatus('busy','بجهّز الصورة…');
   compress(file).then(function(b64){
     var name=slug(it.id)+'-'+Date.now().toString(36)+'.jpg';
-    setStatus('busy','برفع الصورة على جيتهاب…');
+    setStatus('busy','برفع الصورة…');
     return ghPut(cfg.imgDir+'/'+name, b64, 'منيو: صورة '+(it.name||''), null).then(function(){
       it.photo=cfg.imgDir+'/'+name;
       touch(); renderEditor();
@@ -843,7 +835,7 @@ $('#resetTokenBtn').addEventListener('click', function(){
   token=''; try{ localStorage.removeItem(TOK_KEY); }catch(e){}
   st.ready=false; st.data=null; $('#editor').innerHTML=''; $('#previewPane').innerHTML='';
   $('#settingsCard').hidden=true; showSetup(true);
-  setStatus('warn','اتمسح التوكن من الجهاز — الصق توكن جديد');
+  setStatus('warn','اتمسح المفتاح من الجهاز — الصق مفتاح جديد');
   $('#tokenInput').focus();
 });
 $('#saveCfgBtn').addEventListener('click', function(){
@@ -857,7 +849,7 @@ $('#saveCfgBtn').addEventListener('click', function(){
 });
 $('#saveTokenBtn').addEventListener('click', function(){
   var v=($('#tokenInput').value||'').trim();
-  if(v.length<20){ setStatus('error','التوكن قصير أو مش مظبوط. الصقه كامل.'); return; }
+  if(v.length<20){ setStatus('error','المفتاح قصير أو مش مظبوط. الصقه كامل.'); return; }
   token=v;
   try{ localStorage.setItem(TOK_KEY,token); }catch(e){}
   $('#tokenInput').value='';
@@ -867,12 +859,12 @@ $('#saveTokenBtn').addEventListener('click', function(){
 $('#clearTokenBtn').addEventListener('click', function(){
   token=''; try{ localStorage.removeItem(TOK_KEY); }catch(e){}
   st.ready=false; st.data=null; $('#editor').innerHTML='';
-  showSetup(true); setStatus('warn','اتمسح التوكن من الجهاز');
+  showSetup(true); setStatus('warn','اتمسح المفتاح من الجهاز');
 });
 
 /* ---------- init ---------- */
 $('#viewSite').href = SITE+'/';
-if(token){ load(); } else { showSetup(true); setStatus('warn','محتاج توكن GitHub عشان تقدر تحفظ'); }
+if(token){ load(); } else { showSetup(true); setStatus('warn','محتاج مفتاح النشر عشان تقدر تحفظ'); }
 updateBar();
 })();
 </script>
