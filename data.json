@@ -720,25 +720,52 @@
         "popular",
         "new"
       ],
+      "options": [
+        {
+          "label": "عدد الافراد",
+          "required": true,
+          "multiple": false,
+          "choices": [
+            {
+              "name": "فرد",
+              "extra": 0
+            },
+            {
+              "name": "فردين",
+              "extra": 100
+            },
+            {
+              "name": "3 افراد",
+              "extra": 180
+            }
+          ]
+        },
+        {
+          "label": "اضافات",
+          "required": true,
+          "multiple": false,
+          "choices": [
+            {
+              "name": "لا شئ",
+              "extra": 0
+            },
+            {
+              "name": "عيش",
+              "extra": 5
+            },
+            {
+              "name": "شيبسي",
+              "extra": 10
+            },
+            {
+              "name": "مياة كبيرة",
+              "extra": 15
+            }
+          ]
+        }
+      ],
       "latin": "Lokma",
-      "photo": "img/nmy071vsl-my0728vh.jpg",
-      "option": {
-        "label": "معاه إيه",
-        "choices": [
-          {
-            "name": "فرد",
-            "extra": 0
-          },
-          {
-            "name": "فردين",
-            "extra": 100
-          },
-          {
-            "name": "3 افراد",
-            "extra": 180
-          }
-        ]
-      }
+      "photo": "img/nmy071vsl-my0728vh.jpg"
     }
   ]
 }
