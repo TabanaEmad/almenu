@@ -157,6 +157,9 @@ details.setup ol{margin:8px 0 0;padding-inline-start:18px;font-size:13px;color:v
       <button class="btn btn--primary" id="saveCfgBtn">احفظ الإعدادات</button>
       <button class="btn btn--ghost" id="closeCfgBtn">إلغاء</button>
     </div>
+    <div class="row">
+      <button class="btn btn--ghost" id="resetTokenBtn">تغيير التوكن (امسحه من الجهاز)</button>
+    </div>
     <p class="note">الافتراضي: TabanaEmad / almenu / main / data.json — صور الأصناف بتترفع في فولدر img.</p>
   </section>
 
@@ -656,6 +659,13 @@ $('#settingsBtn').addEventListener('click', function(){
   }
 });
 $('#closeCfgBtn').addEventListener('click', function(){ $('#settingsCard').hidden=true; });
+$('#resetTokenBtn').addEventListener('click', function(){
+  token=''; try{ localStorage.removeItem(TOK_KEY); }catch(e){}
+  st.ready=false; st.data=null; $('#editor').innerHTML=''; $('#previewPane').innerHTML='';
+  $('#settingsCard').hidden=true; showSetup(true);
+  setStatus('warn','اتمسح التوكن من الجهاز — الصق توكن جديد');
+  $('#tokenInput').focus();
+});
 $('#saveCfgBtn').addEventListener('click', function(){
   cfg.owner=($('#cfgOwner').value||'').trim()||DEFAULT_CFG.owner;
   cfg.repo=($('#cfgRepo').value||'').trim()||DEFAULT_CFG.repo;
