@@ -206,6 +206,24 @@ function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ ret
 function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
 function arToday(){ var d=new Date(); return d.getDate()+' '+MONTHS[d.getMonth()]+' '+d.getFullYear(); }
 function slug(s){ return String(s||'item').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'item'; }
+function toIntl(p){
+  var d=String(p||'').replace(/[^0-9+]/g,'');
+  if(!d) return '';
+  if(d.charAt(0)==='+') return d;
+  if(d.indexOf('00')===0) return '+'+d.slice(2);
+  if(d.charAt(0)==='0') return '+20'+d.slice(1);
+  if(d.indexOf('20')===0 && d.length>=11) return '+'+d;
+  return '+'+d;
+}
+function syncBrandLinks(b){
+  b.phoneIntl = toIntl(b.phone);
+  var q=[b.name,b.address].filter(Boolean).join(' ');
+  if(q){ var e=encodeURIComponent(q);
+    b.mapUrl='https://www.google.com/maps/search/?api=1&query='+e;
+    b.directionsUrl='https://www.google.com/maps/dir/?api=1&destination='+e;
+  }
+  return b;
+}
 function photoUrl(p){ if(!p) return ''; if(/^https?:/i.test(p)||p.charAt(0)==='/') return p; return SITE+'/'+p; }
 
 var statusEl=$('#status'), statusTxt=$('#statusText');
@@ -334,8 +352,8 @@ function renderEditor(){
   h+='<div class="two"><label class="lbl">اسم المحل<input class="in" data-bf="name" value="'+esc(st.data.brand.name||'')+'"></label>';
   h+='<label class="lbl">سطر تعريفي<input class="in" data-bf="tagline" value="'+esc(st.data.brand.tagline||'')+'"></label></div>';
   h+='<label class="lbl">نبذة قصيرة<textarea class="in" data-bf="short" rows="2">'+esc(st.data.brand.short||'')+'</textarea></label>';
-  h+='<div class="two"><label class="lbl">الموبايل<input class="in" data-bf="phone" dir="ltr" value="'+esc(st.data.brand.phone||'')+'"></label>';
-  h+='<label class="lbl">العنوان<input class="in" data-bf="address" value="'+esc(st.data.brand.address||'')+'"></label></div>';
+  h+='<div class="two"><label class="lbl">الموبايل<input class="in" data-bf="phone" dir="ltr" inputmode="tel" value="'+esc(st.data.brand.phone||'')+'"><span class="hint" id="phoneHint">الطلبات بتروح على: '+esc(toIntl(st.data.brand.phone)||'—')+'</span></label>';
+  h+='<label class="lbl">العنوان<input class="in" data-bf="address" value="'+esc(st.data.brand.address||'')+'"><span class="hint">لينك الخريطة بيتحدّث من العنوان تلقائيًا عند الحفظ.</span></label></div>';
   h+='<div class="two"><label class="lbl">مصاريف التوصيل (ج.م)<input class="in" data-bf="deliveryFee" type="number" inputmode="numeric" min="0" value="'+esc((st.data.brand.delivery&&st.data.brand.delivery.fee)||0)+'"></label>';
   h+='<label class="lbl">أقل قيمة أوردر (ج.م)<input class="in" data-bf="deliveryMin" type="number" inputmode="numeric" min="0" value="'+esc((st.data.brand.delivery&&st.data.brand.delivery.min)||0)+'"></label></div>';
   h+='<label class="lbl">تاريخ آخر تحديث (بيظهر تحت في المنيو)<input class="in" data-bf="updated" value="'+esc(st.data.brand.updated||'')+'"></label>';
@@ -469,6 +487,7 @@ function save(){
   var text, msg;
   try{
     if(opts.autoDate){ st.data.brand.updated=arToday(); }
+    syncBrandLinks(st.data.brand);
     text=serialize();
     msg=commitMessage();
   }catch(e){
@@ -583,6 +602,12 @@ document.addEventListener('input', function(e){
     if(bf==='deliveryFee'){ b.delivery=b.delivery||{}; b.delivery.fee=Math.max(0,Number(t.value)||0); }
     else if(bf==='deliveryMin'){ b.delivery=b.delivery||{}; b.delivery.min=Math.max(0,Number(t.value)||0); }
     else { b[bf]=t.value; }
+    if(bf==='phone'){
+      b.phoneIntl=toIntl(t.value);
+      var ph=document.getElementById('phoneHint');
+      if(ph) ph.textContent='الطلبات بتروح على: '+(b.phoneIntl||'—');
+    }
+    if(bf==='name'||bf==='address'){ syncBrandLinks(b); }
     if(bf==='name') renderBrand();
     touch();
     return;
