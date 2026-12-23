@@ -93,8 +93,7 @@
         "veg"
       ],
       "featured": true,
-      "photo": "foul-2AETKUXT.jpg",
-      "hidden": true
+      "photo": "foul-2AETKUXT.jpg"
     },
     {
       "id": "taameya",
@@ -108,8 +107,7 @@
         "popular"
       ],
       "featured": true,
-      "photo": "taameya-ZCCAHWU3.jpg",
-      "hidden": true
+      "photo": "taameya-ZCCAHWU3.jpg"
     },
     {
       "id": "shakshouka",
@@ -134,8 +132,7 @@
           }
         ]
       },
-      "photo": "img/placeholder.jpg",
-      "hidden": true
+      "photo": "img/placeholder.jpg"
     },
     {
       "id": "pastirma-eggs",
