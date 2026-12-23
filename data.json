@@ -107,7 +107,8 @@
         "popular"
       ],
       "featured": true,
-      "photo": "taameya-ZCCAHWU3.jpg"
+      "photo": "taameya-ZCCAHWU3.jpg",
+      "hidden": true
     },
     {
       "id": "shakshouka",
