@@ -617,7 +617,7 @@
       slots +
       (mode === "pickup"
         ? '<label class="tbl-field"><span>الاسم</span><input id="tbl-name" placeholder="اسمك" value="' + esc(pickupName) + '"></label>' +
-          '<label class="tbl-field"><span>رقم الموبايل (اختياري)</span><input id="tbl-phone" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx" value="' + esc(pickupPhone) + '"></label>'
+          '<label class="tbl-field"><span>رقم الموبايل</span><input id="tbl-phone" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx" value="' + esc(pickupPhone) + '"></label>'
         : "") +
       '<label class="tbl-field"><span>ملاحظات (اختياري)</span>' +
       '<input id="tbl-notes" placeholder="مثلًا: من غير شطة" value="' + esc(notes) + '"></label>' +
@@ -672,6 +672,20 @@
     sheet = null;
   }
 
+  function sheetErr(msg) {
+    if (!sheet) return;
+    var card = $(".tbl-sheet__card", sheet);
+    if (!card) return;
+    var p = $(".tbl-edit__err", card);
+    if (!p) {
+      p = el("p", "tbl-edit__err");
+      var foot = $(".tbl-sheet__foot", card);
+      if (foot && foot.parentNode) foot.parentNode.insertBefore(p, foot);
+      else card.appendChild(p);
+    }
+    p.textContent = msg;
+  }
+
   function slotPicked() {
     var on = sheet ? $('.tbl-slot[aria-pressed="true"]', sheet) : null;
     return on ? parseInt(on.getAttribute("data-slot"), 10) : SLOTS[1];
@@ -684,6 +698,15 @@
     var note = inp ? inp.value.trim() : "";
     if (inFlight) return;
     var kind = mode === "pickup" ? "pickup" : "table";
+    if (kind === "pickup") {
+      var nEl = $("#tbl-name", sheet), pEl = $("#tbl-phone", sheet);
+      pickupName = nEl ? nEl.value.trim() : "";
+      pickupPhone = pEl ? pEl.value.trim().replace(/\s/g, "") : "";
+      var err = "";
+      if (pickupName.length < 2) err = "لازم تكتب اسمك عشان نجهّز الطلب باسمك.";
+      else if (!/^0?1[0-9]{9}$/.test(pickupPhone)) err = "رقم الموبايل ناقص أو مش مظبوط — 01xxxxxxxxx.";
+      if (err) { sheetErr(err); return; }
+    }
     var slot = kind === "pickup" ? slotPicked() : null;
     var sig = cartSignature(cart, kind, (table || "") + "/" + (slot || ""));
     var id = stableOrderId(sig);
@@ -1248,7 +1271,7 @@
     var lines = ["فاتورة " + CFG.brand, ""];
     billOrders.forEach(function (o) {
       (o.items || []).forEach(function (it) {
-        lines.push((it.qty || 1) + " × " + it.name + " — " + (it.price || 0) + " ج.م");
+        lines.push((it.qty || 1) + " × " + disp(it) + " — " + (it.price || 0) + " ج.م");
       });
     });
     var m = billMath(billOrders);
@@ -1287,6 +1310,7 @@
         var lines = b.orders.map(function (o) {
           var its = (o.items || []).map(function (it) {
             return '<div class="tbl-hist__li">' + (it.qty || 1) + "× " + esc(it.name) +
+              (it.opt || it.option ? '<span class="tbl-hist__opt">' + esc(it.opt || it.option) + "</span>" : "") +
               '<em>' + money2(it.price) + " ج.م</em></div>";
           }).join("");
           var st = o.status || "new";
@@ -1310,6 +1334,7 @@
         var its = (x.items || []).map(function (it) {
           var unit = it.qty ? (it.price || 0) / it.qty : (it.price || 0);
           return '<div class="tbl-hist__li">' + (it.qty || 1) + "× " + esc(it.name) +
+            (it.opt || it.option ? '<span class="tbl-hist__opt">' + esc(it.opt || it.option) + "</span>" : "") +
             '<em>' + money2(unit) + " × " + (it.qty || 1) + " = " + money2(it.price) + " ج.م</em></div>";
         }).join("");
         var editable = (x.status || "new") === "new";

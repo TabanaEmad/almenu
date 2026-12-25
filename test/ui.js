@@ -130,14 +130,46 @@
     "خلّص — رجّعه": "Sold out — restore", "رجّع كل حاجة زي الأصل": "Reset everything",
     "لوحة الطلبات": "Orders board", "أكواد ترابيزات للطباعة": "Printable table codes",
     "لوحة الطلبات والأكواد": "Orders board & codes",
-    "اللينكات دي ليك إنت — مش ظاهرة للعميل في المنيو.": "These links are yours — customers don't see them."
+    "اللينكات دي ليك إنت — مش ظاهرة للعميل في المنيو.": "These links are yours — customers don't see them.",
+
+    /* نصوص فاضلة من تقرير التيستر */
+    "قاعد على ترابيزة؟ امسح الكود اللي على الترابيزة بكاميرا الموبايل — الطلب بيرتبط بالترابيزة لوحده.":
+      "Sitting at a table? Scan the code on the table with your phone camera — your order links to that table automatically.",
+    "لقمة ·": "Lokma ·", "لقمة": "Lokma", "الفرع الرئيسي": "the main branch",
+    "أول ما حد يطلب (من ترابيزة أو توصيل أو استلام) هيظهر هنا لوحده.":
+      "As soon as someone orders (table, delivery or pickup) it shows up here.",
+    "من غير فلتر": "No filter", "ترتيب بالسعر": "Sort by price",
+    "الأرخص الأول": "Cheapest first", "الأغلى الأول": "Most expensive first",
+    "الأسعار اتحدّثت": "Prices updated",
+    ". الطلب بيتأكد على واتساب — مفيش دفع على الصفحة.": ". Orders are confirmed on WhatsApp — no payment on this page.",
+    "الطلب بيتأكد على واتساب مع الكاشير. مفيش دفع أونلاين على الصفحة دي.":
+      "Orders are confirmed with the cashier on WhatsApp. No online payment on this page.",
+    "طلبك فاضي. اختار من المنيو الأول، وبعدها ابعته على واتساب في رسالة واحدة.":
+      "Your order is empty. Pick from the menu first, then send it in one message.",
+    "امسح الكود واطلب من موبايلك": "Scan the code and order from your phone",
+    "اطبع الورقة دي، قص كل كارت، وحطّه على الترابيزة أو على الاستاند. الكود بيفتح منيو لقمة\n  ومكتوب فيه رقم الترابيزة، فأول ما العميل يطلب الطلب بيوصل لوحة الطلبات مربوط بالترابيزة الصح.":
+      "Print this sheet, cut each card, and place it on the table or stand. The code opens the Lokma menu with the table number inside, so the order reaches the board linked to the right table.",
+    "مفيش طلبات لسه.": "No orders yet.",
+    "أقل قيمة أوردر للتوصيل": "Minimum delivery order",
+    "لازم تكتب اسمك عشان نجهّز الطلب باسمك.": "Please enter your name so we prepare the order under it.",
+    "رقم الموبايل ناقص أو مش مظبوط — 01xxxxxxxxx.": "Mobile number missing or invalid — 01xxxxxxxxx.",
   };
+
+  /* عبارات بتتكرر جوه نصوص مركّبة (وقت · من دقيقة) */
+  var PHRASES = [
+    ["من دقيقتين", "2 min ago"], ["من دقيقة", "1 min ago"], ["دلوقتي", "now"],
+    ["من ساعتين", "2 h ago"], ["من ساعة", "1 h ago"], ["من يومين", "2 d ago"], ["من يوم", "1 d ago"],
+    ["تجهّزه وتستلمه من", "we prepare it, you pick it up from"],
+    ["· الدفع في الفرع", "· pay at the branch"], ["الفرع الرئيسي", "the main branch"],
+    ["الطلب جاي من QR الترابيزة", "order from the table QR"]
+  ];
 
   var PATTERNS = [
     [/^طلبك \((\d+)\)$/, "Your order ($1)"],
     [/^طلبك · ترابيزة (\d+)$/, "Your order · Table $1"],
     [/^إنت قاعد على ترابيزة (\d+)$/, "You're at table $1"],
     [/^ترابيزة (\d+) · /, "Table $1 · "],
+    [/^(\d+) ترابيزة$/, "$1 tables"],
     [/^ترابيزة (\d+)$/, "Table $1"],
     [/^ترابيزة (\d+) — الطلب جاي من QR الترابيزة$/, "Table $1 — order from the table QR"],
     [/^(\d+) طلب$/, "$1 orders"],
@@ -153,7 +185,12 @@
     for (var i = 0; i < PATTERNS.length; i++) {
       if (PATTERNS[i][0].test(t)) return text.replace(t, t.replace(PATTERNS[i][0], PATTERNS[i][1]));
     }
-    return null;
+    // عبارات جوه نص مركّب
+    var out = text, hit = false;
+    for (var j = 0; j < PHRASES.length; j++) {
+      if (out.indexOf(PHRASES[j][0]) !== -1) { out = out.split(PHRASES[j][0]).join(PHRASES[j][1]); hit = true; }
+    }
+    return hit ? out : null;
   }
 
   var orig = new WeakMap();
@@ -225,6 +262,22 @@
     b.addEventListener("click", fn);
     return b;
   }
+  function relocate() {
+    var navTop = document.querySelector(".tb-nav__top");
+    var hdRow = document.querySelector(".hd__row");
+    var host = navTop || hdRow;
+    if (!host) return;
+    var fl = document.querySelector(".ui-toggle--float");
+    if (!fl) return;
+    var tb = document.querySelector(".ui-toggle--theme");
+    var lb = document.querySelector(".ui-toggle--lang");
+    if (!tb || !lb) return;
+    tb.classList.remove("ui-toggle--float");
+    lb.classList.remove("ui-toggle--float");
+    if (navTop) { navTop.insertBefore(lb, navTop.firstChild); navTop.insertBefore(tb, navTop.firstChild); }
+    else { hdRow.appendChild(lb); hdRow.appendChild(tb); }
+  }
+
   function mount() {
     if (!document.querySelector(".ui-toggle--theme")) {
       var tb = mk("ui-toggle--theme", toggleTheme);
@@ -253,6 +306,7 @@
   try {
     var mo = new MutationObserver(function () {
       if (!document.querySelector(".ui-toggle--theme")) mount();
+      relocate();
       if (lang === "en") { clearTimeout(mo._t); mo._t = setTimeout(applyText, 60); }
     });
     mo.observe(document.body, { childList: true, subtree: true, characterData: true });

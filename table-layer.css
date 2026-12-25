@@ -488,3 +488,6 @@ body.has-tbl-track {
 .tbl-btn--ask { display: block; width: 100%; margin: 10px 0 0; background: var(--tbl-gold-s, #f7e3b6); color: #6b4a06;
   border: 1px solid #e0c48a; border-radius: 12px; padding: 12px; font-weight: 700; font-size: 14px; cursor: pointer; }
 .tbl-btn--ask:disabled { opacity: .6; cursor: default; }
+
+/* اختيار الصنف في سطر الفاتورة */
+.tbl-hist__opt { display: inline-block; margin-inline-start: 6px; font-size: 11.5px; font-weight: 600; color: var(--tbl-brick); }
