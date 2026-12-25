@@ -267,7 +267,7 @@
     pathBar = el("div", "tbl-pathbar");
     pathBar.innerHTML =
       '<span class="tbl-pathbar__t">إزاي تحب تطلب؟</span>' +
-      '<button type="button" class="tbl-pathbar__b" data-m="table">🪑 ترابيزة</button>' +
+      '<button type="button" class="tbl-pathbar__b" data-m="table">ترابيزة</button>' +
       '<button type="button" class="tbl-pathbar__b" data-m="delivery">توصيل</button>' +
       '<button type="button" class="tbl-pathbar__b" data-m="pickup">استلام من الفرع</button>';
     var host = document.querySelector(".tb-nav") || document.querySelector(".tb-app") || document.body;
