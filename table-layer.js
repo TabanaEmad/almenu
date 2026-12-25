@@ -289,10 +289,8 @@
   function mountOwnerLinks() {
     if (!/(^|\/)(admin|qr)\/?$/.test(location.pathname)) return;
     var p = location.pathname;
-    var root = "/";
-    var i2 = p.indexOf("/", 1);
-    if (i2 > 0) root = p.slice(0, p.indexOf("/", i2 + 1) > 0 ? p.indexOf("/", i2 + 1) : p.length);
-    if (root.charAt(root.length - 1) !== "/") root += "/";
+    // لينكات مطلقة من جذر الموقع (صفحات صاحب المحل جوّه فولدر، فـ"../" بترجّعنا للجذر)
+    var root = /\/$/.test(p) ? "../" : "../";
     var box = el("div", "tbl-owner");
     box.innerHTML =
       '<h3>لوحة الطلبات والأكواد</h3>' +
