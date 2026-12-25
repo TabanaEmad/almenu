@@ -1568,8 +1568,10 @@
     var fee = Math.round(Math.max(0, grand - itemsT) * 100) / 100;   // رسوم التوصيل بتتحفظ على الطلب
     var payload = {
       v: 1, type: "order", mode: kind, id: id, tok: tok, table: null, ts: Date.now(), status: "new", billId: billId(),
-      // عنوان العميل مش بيتبعت على القناة (قناة مفتوحة) — بيتخزن على جهاز العميل بس
-      customer: { name: v.name, phone: v.phone },
+      // بيانات العميل على القناة: التوصيل محتاج العنوان كامل، الاستلام اسم وموبايل بس
+      customer: kind === "delivery"
+        ? { name: v.name, phone: v.phone, address: v.address }
+        : { name: v.name, phone: v.phone },
       items: cart.map(function (it) { return { qty: it.qty || 1, name: it.name, opt: it.option || it.opt || "", price: (it.unit || 0) * (it.qty || 1) }; }),
       fee: fee,
       total: Math.round((itemsT + fee) * 100) / 100,
