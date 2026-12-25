@@ -198,8 +198,16 @@
       return new Promise(function (r) { setTimeout(r, 900); }).then(function () { return confirmOrder(id, tries + 1); });
     });
   }
+  // معرّف عشوائي بحت (مش فيه وقت) — صعب يتخمّن
   function newOrderId() {
-    return "TB-" + Date.now().toString(36).slice(-5).toUpperCase() + Math.random().toString(36).slice(2, 4).toUpperCase();
+    var AB = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", out = "";
+    var buf = null;
+    try { buf = new Uint32Array(8); window.crypto.getRandomValues(buf); } catch (e) { buf = null; }
+    for (var i = 0; i < 8; i++) {
+      var r = buf ? buf[i] : Math.floor(Math.random() * 4294967296);
+      out += AB.charAt(r % AB.length);
+    }
+    return "TB-" + out;
   }
   // معرّف ثابت لنفس السلة: لو اتبعت مرتين (دوسة مزدوجة أو رجوع) اللوحة تعتبره نفس الأوردر
   var inFlight = false;
