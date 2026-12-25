@@ -268,8 +268,8 @@
     pathBar.innerHTML =
       '<span class="tbl-pathbar__t">إزاي تحب تطلب؟</span>' +
       '<button type="button" class="tbl-pathbar__b" data-m="table">🪑 ترابيزة</button>' +
-      '<button type="button" class="tbl-pathbar__b" data-m="delivery">🛵 توصيل</button>' +
-      '<button type="button" class="tbl-pathbar__b" data-m="pickup">🛍️ استلام</button>';
+      '<button type="button" class="tbl-pathbar__b" data-m="delivery">توصيل</button>' +
+      '<button type="button" class="tbl-pathbar__b" data-m="pickup">استلام من الفرع</button>';
     var host = document.querySelector(".tb-nav") || document.querySelector(".tb-app") || document.body;
     if (host.parentNode) host.parentNode.insertBefore(pathBar, host.nextSibling);
     else document.body.appendChild(pathBar);
@@ -384,17 +384,10 @@
 
   /* ---------- زرار «طلب في المحل» ---------- */
   var pill = null;
+  // الشريط اللي فوق بيقوم بالدور — شيلنا الزرار العايم اللي كان بيغطي المنيو
   function renderPill() {
-    if (table || mode) {
-      if (pill && pill.parentNode) pill.parentNode.removeChild(pill);
-      pill = null;
-      return;
-    }
-    if (pill) return;
-    pill = el("button", "tbl-pill", "🍽️ طلب في المحل");
-    pill.type = "button";
-    pill.addEventListener("click", function () { tableAsked = true; openPicker(); });
-    document.body.appendChild(pill);
+    if (pill && pill.parentNode) pill.parentNode.removeChild(pill);
+    pill = null;
   }
 
   /* ---------- اختيار الترابيزة ---------- */
