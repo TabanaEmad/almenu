@@ -173,3 +173,5 @@ details pre {
 .card__warn .items { padding: 6px 0 0; }
 .card__warn .total { padding: 4px 0 0; }
 .card__warn .acts { padding: 10px 0 0; }
+
+.item .item__opt { display:block; color:var(--brick,#7a2a1d); font-size:11.5px; font-weight:600; }

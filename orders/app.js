@@ -230,7 +230,8 @@
 
   function cardHtml(o) {
     var items = (Array.isArray(o.items) ? o.items : []).map(function (it) {
-      return '<div class="item"><i>' + num(it.qty || 1) + "×</i><span>" + esc(it.name) + "</span>" +
+      return '<div class="item"><i>' + num(it.qty || 1) + "×</i><span>" + esc(it.name) +
+        (it.opt ? '<em class="item__opt">' + esc(it.opt) + "</em>" : "") + "</span>" +
         (it.price != null ? "<em>" + num(it.price) + " ج.م</em>" : "") + "</div>";
     }).join("");
     if (!items) items = '<div class="item"><span>' + esc(String(o.text || "").split("\n").slice(1, 3).join(" ")) + "</span></div>";
@@ -251,7 +252,8 @@
     if (o.pendingEdit) {
       var pe = o.pendingEdit;
       var peItems = (Array.isArray(pe.items) ? pe.items : []).map(function (it) {
-        return '<div class="item"><i>' + num(it.qty || 1) + "×</i><span>" + esc(it.name) + "</span>" +
+        return '<div class="item"><i>' + num(it.qty || 1) + "×</i><span>" + esc(it.name) +
+          (it.opt ? '<em class="item__opt">' + esc(it.opt) + "</em>" : "") + "</span>" +
           (it.price != null ? "<em>" + num(it.price) + " ج.م</em>" : "") + "</div>";
       }).join("");
       warn = '<div class="card__warn"><b>⚠️ تعديل وصل بعد ما الطلب خرج من «جديد»</b>' +
