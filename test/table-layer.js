@@ -1425,10 +1425,10 @@
         try { sessionStorage.removeItem(K_MODE); } catch (e) {}
       }
     } else if (mode === "table") {
-      // من غير كود ترابيزة في اللينك = مفيش ربط بترابيزة
-      ssDel(K_TABLE); table = null; tableAsked = false;
-      try { sessionStorage.removeItem(K_MODE); } catch (e) {}
-      mode = null;
+      // نرجّع الترابيزة من الجلسة (الرجوع من صفحة المتابعة للمنيو بيفقد t و k)
+      var savedT = ssGet(K_TABLE);
+      if (typeof savedT === "number" && savedT >= 1 && savedT <= CFG.tables) { table = savedT; tableAsked = true; }
+      else { mode = null; tableAsked = false; }
     }
 
     // رجوع بالباك من غير ?t ومن غير مسار = حالة نضيفة
