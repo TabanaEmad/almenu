@@ -120,12 +120,8 @@
 
   /* ---------- السلة (مع احتياطي في الذاكرة) ---------- */
   var memCart = null, storageBroken = false;
-  function ctxKey() {
-    if (mode === "table" && table) return "tbl.preview.cart.table" + table;
-    if (mode === "pickup") return "tbl.preview.cart.pickup";
-    if (mode === "delivery") return "tbl.preview.cart.delivery";
-    return "tbl.preview.cart.generic";
-  }
+  // سلة واحدة لكل المسارات — عشان السلة متضيعش لما العميل يختار طريقة الطلب
+  function ctxKey() { return CFG.cartKey; }
   // نقل السلة بين مسار ومسار: القديمة تتحفظ، والجديدة تتحمّل
   function swapCart(fromKey, toKey) {
     try {
@@ -221,6 +217,7 @@
 
   /* ---------- الوضع ---------- */
   function setMode(m, keepCart) {
+    removePathBar();
     var oldKey = ctxKey();
     var oldMode = mode;
     if (m && oldMode && m !== oldMode) {
@@ -246,13 +243,73 @@
 
   /* ---------- اختيار المسار (أول شاشة) ---------- */
   var chooser = null;
-  function openChooser() {
+  // فتح سلة الطلب حسب المسار: توصيل = شيت الموقع، ترابيزة/استلام = شيتنا
+  var skipCartIntercept = false;
+  function openCartSheet() {
+    if (mode === "delivery") {
+      skipCartIntercept = true;
+      var btn = document.querySelector(".tb-nav__cart") || document.querySelector(".tb-cartbar");
+      if (btn) btn.click();
+      setTimeout(function () { skipCartIntercept = false; }, 500);
+      return;
+    }
+    openSheet();
+  }
+
+  // شريط رفيع تحت الناف بار — مش نافذة بتحجب المنيو
+  var pathBar = null;
+  function removePathBar() {
+    if (pathBar && pathBar.parentNode) pathBar.parentNode.removeChild(pathBar);
+    pathBar = null;
+  }
+  function renderPathBar() {
+    if (pathBar || table || mode) return;
+    pathBar = el("div", "tbl-pathbar");
+    pathBar.innerHTML =
+      '<span class="tbl-pathbar__t">إزاي تحب تطلب؟</span>' +
+      '<button type="button" class="tbl-pathbar__b" data-m="table">🪑 ترابيزة</button>' +
+      '<button type="button" class="tbl-pathbar__b" data-m="delivery">🛵 توصيل</button>' +
+      '<button type="button" class="tbl-pathbar__b" data-m="pickup">🛍️ استلام</button>';
+    var host = document.querySelector(".tb-nav") || document.querySelector(".tb-app") || document.body;
+    if (host.parentNode) host.parentNode.insertBefore(pathBar, host.nextSibling);
+    else document.body.appendChild(pathBar);
+    pathBar.addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-m]") : null;
+      if (!b) { openChooser(); return; }
+      var m = b.getAttribute("data-m");
+      if (m === "table") { tableAsked = true; removePathBar(); openPicker(); return; }
+      setMode(m);
+      removePathBar();
+      var cart = getCart();
+      if (cart.length) openCartSheet();
+    });
+  }
+
+  // لينكات صاحب المحل — على صفحة لوحة التحكم بس (/admin)
+  function mountOwnerLinks() {
+    if (!/(^|\/)(admin|qr)\/?$/.test(location.pathname)) return;
+    var p = location.pathname;
+    var root = "/";
+    var i2 = p.indexOf("/", 1);
+    if (i2 > 0) root = p.slice(0, p.indexOf("/", i2 + 1) > 0 ? p.indexOf("/", i2 + 1) : p.length);
+    if (root.charAt(root.length - 1) !== "/") root += "/";
+    var box = el("div", "tbl-owner");
+    box.innerHTML =
+      '<h3>لوحة الطلبات والأكواد</h3>' +
+      "<p>اللينكات دي ليك إنت — مش ظاهرة للعميل في المنيو.</p>" +
+      '<a class="tbl-btn tbl-btn--go" href="' + root + 'orders/">لوحة الطلبات</a>' +
+      '<a class="tbl-btn tbl-btn--ghost" href="' + root + 'tables/">أكواد ترابيزات للطباعة</a>';
+    document.body.appendChild(box);
+  }
+
+  function openChooser(hint) {
     if (chooser) return;
     chooser = el("div", "tbl-choose");
     chooser.innerHTML =
       '<div class="tbl-choose__card" role="dialog" aria-label="إزاي تحب تطلب؟">' +
       '<div class="tbl-choose__head"><h2>إزاي تحب تطلب؟</h2>' +
       '<button type="button" class="tbl-sheet__x" aria-label="إغلاق">✕</button></div>' +
+      (hint ? '<p class="tbl-choose__hint">' + esc(hint) + "</p>" : "") +
       '<button type="button" class="tbl-opt" data-m="table"><span class="tbl-opt__ic">🪑</span>' +
       "<span><b>أنا على ترابيزة</b><small>امسح كود الترابيزة أو اختار رقمها</small></span></button>" +
       '<button type="button" class="tbl-opt" data-m="delivery"><span class="tbl-opt__ic">' + '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 7h5l2 8h6l3-6h2" fill="none" stroke="#7a2a1d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="17.5" r="2" fill="none" stroke="#7a2a1d" stroke-width="1.8"/><circle cx="17" cy="17.5" r="2" fill="none" stroke="#7a2a1d" stroke-width="1.8"/></svg>' + '</span>' +
@@ -1302,19 +1359,21 @@
       startPolling();
     }
 
-    // أول شاشة: اختيار المسار
-    if (!table && !mode && !sessionStorage.getItem("tbl.preview.asked")) {
-      try { sessionStorage.setItem("tbl.preview.asked", "1"); } catch (e) {}
-      setTimeout(openChooser, 600);
-    }
+    // أول شاشة: شريط اختيار المسار (مش نافذة بتحجب المنيو)
+    if (!table && !mode) setTimeout(renderPathBar, 300);
+    mountOwnerLinks();
 
     // اعتراض السلة وزرار الإرسال
     document.addEventListener("click", function (e) {
-      var cartBtn = e.target.closest ? e.target.closest(".tb-nav__cart") : null;
+      var cartBtn = e.target.closest ? e.target.closest(".tb-nav__cart, .tb-cartbar") : null;
+      if (cartBtn && skipCartIntercept) return;
       if (cartBtn) {
         if (table || mode === "pickup") { e.preventDefault(); e.stopPropagation(); openSheet(); return; }
         if (mode === "delivery") return; // شيت التوصيل بتاع الموقع
-        e.preventDefault(); e.stopPropagation(); openChooser(); return;
+        e.preventDefault(); e.stopPropagation();
+        var cc = getCart();
+        openChooser(cc.length ? "عندك " + cc.length + " صنف في السلة — اختار طريقة الطلب وهنكمّل" : "");
+        return;
       }
       // زرار «ابعت الطلب على واتساب» جوه شيت التوصيل
       var sendBtn = e.target.closest ? e.target.closest("dialog.tb-sheet .tb-sheet__actions button") : null;

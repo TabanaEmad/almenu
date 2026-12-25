@@ -458,3 +458,21 @@ body.has-tbl-track {
   border-radius: 8px; padding: 5px 8px; margin-top: 6px; }
 .tbl-edit__err { margin: 8px 0 0; font-size: 12.5px; color: #b3402c; font-weight: 700; line-height: 1.6; }
 .tbl-btn[disabled] { opacity: .55; pointer-events: none; }
+
+/* ---- شريط اختيار المسار (بدل النافذة) ---- */
+.tbl-pathbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
+  margin: 0 12px 10px; padding: 9px 12px; border-radius: 14px; background: #fdf7e8;
+  border: 1px solid #ecd9a6; }
+.tbl-pathbar__t { font-size: 12.5px; font-weight: 700; color: #7a2a1d; }
+.tbl-pathbar__b { font: inherit; font-size: 12.5px; font-weight: 700; color: #7a2a1d; background: #fff;
+  border: 1px solid #e6cfa0; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.tbl-pathbar__b:active { background: #f7ead0; }
+.tbl-choose__hint { margin: 0 0 10px; font-size: 12.5px; color: #8a5a05; background: #fdf1d6;
+  border: 1px solid #f0d79a; border-radius: 10px; padding: 7px 10px; }
+
+/* ---- لينكات صاحب المحل على /admin ---- */
+.tbl-owner { max-width: 520px; margin: 16px auto 40px; padding: 16px; border-radius: 16px;
+  background: #fffdf7; border: 1px solid #ecd9a6; display: grid; gap: 10px; }
+.tbl-owner h3 { margin: 0; font-size: 16px; color: #7a2a1d; }
+.tbl-owner p { margin: 0; font-size: 12.5px; color: #6b5b52; }
+.tbl-owner .tbl-btn { display: block; text-align: center; }
