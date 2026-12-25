@@ -86,13 +86,13 @@
 
 
   // ?env=test يودّي القناة لقناة الاختبار (عشان لوحة المطعم تفضل نضيفة)
+  // بيئة الاختبار على مسار منفصل (/test/) — مفيش بارامتر في نفس الصفحة
+  function isTestEnv() {
+    if (T.env === "test") return true;
+    return /\/test(\/|$)/.test(location.pathname);
+  }
   function pickBus(def, test) {
-    try {
-      var q = new URLSearchParams(location.search).get("env");
-      if (q) sessionStorage.setItem("tbl.preview.env", q);
-      var env = sessionStorage.getItem("tbl.preview.env");
-      return env === "test" && test ? test : def;
-    } catch (e) { return def; }
+    return isTestEnv() && test ? test : def;
   }
 
   /* ---------- أدوات ---------- */
