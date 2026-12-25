@@ -49,6 +49,14 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  function num(v) {
+    var n = Number(v);
+    return isFinite(n) ? Math.round(n * 100) / 100 : 0;
+  }
+  var OK_STATUS = { new: 1, cooking: 1, ready: 1, out: 1, done: 1, rejected: 1 };
+  function okStatus(s) { return OK_STATUS[String(s || "")] ? String(s) : "new"; }
+  function okId(id) { return /^TB-[A-Z0-9]{1,12}$/.test(String(id || "")); }
+
   function timeStr(ts) {
     try { return new Date(ts).toLocaleTimeString("ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; }
   }
@@ -64,8 +72,10 @@
   }
 
   /* ---------- القناة ---------- */
+  var lastEventTs = 0;
   function fetchEvents() {
-    return fetch(CFG.bus + "/json?poll=1&since=12h", { cache: "no-store" })
+    var since = lastEventTs ? Math.max(1, Math.floor(lastEventTs / 1000) - 30) + "s" : "12h";
+    return fetch(CFG.bus + "/json?poll=1&since=" + since, { cache: "no-store" })
       .then(function (r) { lastFetchOk = r.ok; return r.ok ? r.text() : ""; })
       .then(function (txt) {
         var out = [];
@@ -75,6 +85,7 @@
           if (ev.event !== "message" || !ev.message) return;
           var d; try { d = JSON.parse(ev.message); } catch (e) { return; }
           d._t = ev.time * 1000;
+          if (d._t > lastEventTs) lastEventTs = d._t;
           out.push(d);
         });
         return out;
@@ -100,11 +111,22 @@
     closedBills = {};
     evs.sort(function (a, b) { return (a._t || 0) - (b._t || 0); });
     var resetTs = 0;
-    evs.forEach(function (e) { if (e.type === "reset" && (e.ts || e._t) > resetTs) resetTs = e.ts || e._t; });
+    var nowMs = Date.now();
+    evs.forEach(function (e) {
+      if (e.type !== "reset") return;
+      var t = Number(e.ts || e._t) || 0;
+      if (t > nowMs + 60000) return;          // وقت في المستقبل = مش موثوق، نرفضه
+      if (t > resetTs) resetTs = t;
+    });
+    try {
+      var localReset = Number(localStorage.getItem("tbl.board.reset") || 0);
+      if (localReset > resetTs) resetTs = localReset;
+    } catch (e2) {}
 
     // ١) الأوردرات
     evs.forEach(function (e) {
       if (e.type === "order" && e.id) {
+        if (!okId(e.id)) return;                        // معرّف مش على الشكل = نرفضه
         if (resetTs && (e.ts || e._t) < resetTs) return;
         if (!byId[e.id]) {
           byId[e.id] = {
@@ -122,7 +144,7 @@
     evs.forEach(function (e) {
       if (e.type === "status" && e.id && byId[e.id]) {
         var o = byId[e.id];
-        o.status = e.status;
+        o.status = okStatus(e.status);
         o.statusAt = e.ts || e._t;
         if (e.status !== "new" && !o.lockAt) o.lockAt = e.ts || e._t;  // أول لحظة خرج فيها من «جديد»
       } else if (e.type === "bill.close" && e.billId) {
@@ -141,9 +163,9 @@
       if (e.type !== "order.edit" || !e.id || !byId[e.id]) return;
       var tgt = byId[e.id], ts = e.ts || e._t;
       var apply = function () {
-        tgt.items = e.items || tgt.items;
-        if (e.fee != null) tgt.fee = e.fee;
-        tgt.total = e.total != null ? e.total : tgt.total;
+        if (Array.isArray(e.items)) tgt.items = e.items;
+        if (e.fee != null) tgt.fee = num(e.fee);
+        tgt.total = e.total != null ? num(e.total) : tgt.total;
         tgt.note = e.note || "";
         tgt.text = e.text || tgt.text;
         tgt.edited = true;
@@ -207,63 +229,64 @@
   }
 
   function cardHtml(o) {
-    var items = (o.items || []).map(function (it) {
-      return '<div class="item"><i>' + (it.qty || 1) + "×</i><span>" + esc(it.name) + "</span>" +
-        (it.price != null ? "<em>" + it.price + " ج.م</em>" : "") + "</div>";
+    var items = (Array.isArray(o.items) ? o.items : []).map(function (it) {
+      return '<div class="item"><i>' + num(it.qty || 1) + "×</i><span>" + esc(it.name) + "</span>" +
+        (it.price != null ? "<em>" + num(it.price) + " ج.م</em>" : "") + "</div>";
     }).join("");
-    if (!items) items = '<div class="item"><span>' + esc((o.text || "").split("\n").slice(1, 3).join(" ")) + "</span></div>";
+    if (!items) items = '<div class="item"><span>' + esc(String(o.text || "").split("\n").slice(1, 3).join(" ")) + "</span></div>";
 
     var who = "";
-    if (o.customer && (o.customer.name || o.customer.phone)) {
-      who = '<div class="cust">👤 ' + esc(o.customer.name || "بدون اسم") +
-        (o.customer.phone ? ' · <a href="tel:' + esc(o.customer.phone) + '">' + esc(o.customer.phone) + "</a>" : "") +
-        (o.customer.address ? '<div class="cust__addr">📍 ' + esc(o.customer.address) + "</div>" : "") + "</div>";
+    var cu = o.customer || {};
+    if (cu.name || cu.phone) {
+      who = '<div class="cust">👤 ' + esc(cu.name || "بدون اسم") +
+        (cu.phone ? ' · <a href="tel:' + esc(String(cu.phone).replace(/[^\d+]/g, "")) + '">' + esc(cu.phone) + "</a>" : "") +
+        (cu.address ? '<div class="cust__addr">📍 ' + esc(cu.address) + "</div>" : "") + "</div>";
     }
 
-    var total = o.total != null ? '<div class="total">الإجمالي: <b>' + o.total + " ج.م</b></div>" : "";
-    if (o.fee) total += '<div class="total">منها توصيل: <b>' + o.fee + " ج.م</b></div>";
+    var total = o.total != null ? '<div class="total">الإجمالي: <b>' + num(o.total) + " ج.م</b></div>" : "";
+    if (o.fee) total += '<div class="total">منها توصيل: <b>' + num(o.fee) + " ج.م</b></div>";
     var note = o.note ? '<div class="total">ملاحظات: ' + esc(o.note) + "</div>" : "";
 
     var warn = "";
     if (o.pendingEdit) {
       var pe = o.pendingEdit;
-      var peItems = (pe.items || []).map(function (it) {
-        return '<div class="item"><i>' + (it.qty || 1) + "×</i><span>" + esc(it.name) + "</span>" +
-          (it.price != null ? "<em>" + it.price + " ج.م</em>" : "") + "</div>";
+      var peItems = (Array.isArray(pe.items) ? pe.items : []).map(function (it) {
+        return '<div class="item"><i>' + num(it.qty || 1) + "×</i><span>" + esc(it.name) + "</span>" +
+          (it.price != null ? "<em>" + num(it.price) + " ج.م</em>" : "") + "</div>";
       }).join("");
       warn = '<div class="card__warn"><b>⚠️ تعديل وصل بعد ما الطلب خرج من «جديد»</b>' +
-        "<span>العميل عدّل الطلب الساعة " + timeStr(pe.ts) + " والحالة دلوقتي «" + (LABEL[o.status] || o.status) +
+        "<span>العميل عدّل الطلب الساعة " + esc(timeStr(pe.ts)) + " والحالة دلوقتي «" + esc(LABEL[o.status] || o.status) +
         "». راجع التعديل واعتمده أو ارفضه.</span>" +
         '<div class="items">' + peItems + "</div>" +
         (pe.note ? '<div class="total">ملاحظات التعديل: ' + esc(pe.note) + "</div>" : "") +
-        '<div class="total">إجمالي التعديل: <b>' + (pe.total != null ? pe.total : "—") + " ج.م</b></div>" +
-        '<div class="acts"><button class="btn btn--main" data-ack="1" data-id="' + o.id + '">اعتمد التعديل</button>' +
-        '<button class="btn btn--no" data-ack="0" data-id="' + o.id + '">ارفض التعديل</button></div></div>';
+        '<div class="total">إجمالي التعديل: <b>' + (pe.total != null ? num(pe.total) : "—") + " ج.م</b></div>" +
+        '<div class="acts"><button class="btn btn--main" data-ack="1" data-id="' + esc(o.id) + '">اعتمد التعديل</button>' +
+        '<button class="btn btn--no" data-ack="0" data-id="' + esc(o.id) + '">ارفض التعديل</button></div></div>';
     }
 
     var acts = "";
     if (o.status === "new") {
-      acts = '<button class="btn btn--main" data-act="cooking" data-id="' + o.id + '">ابدأ التحضير</button>' +
-             '<button class="btn btn--no" data-act="rejected" data-id="' + o.id + '">رفض</button>';
+      acts = '<button class="btn btn--main" data-act="cooking" data-id="' + esc(o.id) + '">ابدأ التحضير</button>' +
+             '<button class="btn btn--no" data-act="rejected" data-id="' + esc(o.id) + '">رفض</button>';
     } else if (o.status === "cooking") {
-      acts = '<button class="btn btn--go" data-act="ready" data-id="' + o.id + '">جاهز</button>' +
-             '<button class="btn btn--no" data-act="rejected" data-id="' + o.id + '">رفض</button>';
+      acts = '<button class="btn btn--go" data-act="ready" data-id="' + esc(o.id) + '">جاهز</button>' +
+             '<button class="btn btn--no" data-act="rejected" data-id="' + esc(o.id) + '">رفض</button>';
     } else if (o.status === "ready") {
       acts = o.mode === "delivery"
-        ? '<button class="btn btn--main" data-act="out" data-id="' + o.id + '">خرج للتوصيل</button>'
-        : '<button class="btn btn--go" data-act="done" data-id="' + o.id + '">تم التسليم</button>';
+        ? '<button class="btn btn--main" data-act="out" data-id="' + esc(o.id) + '">خرج للتوصيل</button>'
+        : '<button class="btn btn--go" data-act="done" data-id="' + esc(o.id) + '">تم التسليم</button>';
     } else if (o.status === "out") {
-      acts = '<button class="btn btn--go" data-act="done" data-id="' + o.id + '">تم التسليم</button>';
+      acts = '<button class="btn btn--go" data-act="done" data-id="' + esc(o.id) + '">تم التسليم</button>';
     } else {
-      acts = '<button class="btn" data-act="new" data-id="' + o.id + '">رجّعه كطلب جديد</button>';
+      acts = '<button class="btn" data-act="new" data-id="' + esc(o.id) + '">رجّعه كطلب جديد</button>';
     }
 
     return (
-      '<article class="card" data-status="' + o.status + '">' +
+      '<article class="card" data-status="' + esc(o.status) + '">' +
       '<div class="card__top">' + kindBadge(o) +
-      '<div class="card__meta"><b>' + o.id + "</b><span>" + timeStr(o.ts) + " · " + ago(o.ts) + "</span></div>" +
-      '<span class="pill" data-s="' + o.status + '">' + (LABEL[o.status] || o.status) + "</span>" +
-      (o.edited ? '<span class="pill" data-s="edited" title="اتعدّل">✏️ معدّل ' + timeStr(o.editedAt || o.ts) + "</span>" : "") +
+      '<div class="card__meta"><b>' + esc(o.id) + "</b><span>" + esc(timeStr(o.ts)) + " · " + esc(ago(o.ts)) + "</span></div>" +
+      '<span class="pill" data-s="' + esc(o.status) + '">' + esc(LABEL[o.status] || o.status) + "</span>" +
+      (o.edited ? '<span class="pill" data-s="edited" title="اتعدّل">✏️ معدّل ' + esc(timeStr(o.editedAt || o.ts)) + "</span>" : "") +
       "</div>" +
       who +
       '<div class="items">' + items + "</div>" + total + note + warn +
@@ -286,30 +309,30 @@
   }
 
   function billHtml(b, idx, sameKeyCount) {
-    var total = b.orders.reduce(function (a, o) { return a + (o.total || 0); }, 0);
-    var feeSum = b.orders.reduce(function (a, o) { return a + (o.fee || 0); }, 0);
+    var total = b.orders.reduce(function (a, o) { return a + num(o.total); }, 0);
+    var feeSum = b.orders.reduce(function (a, o) { return a + num(o.fee); }, 0);
     var first = b.orders[0] || {};
     var who = first.mode === "pickup" ? "استلام من الفرع"
       : first.mode === "delivery" ? "توصيل"
-      : first.table ? "ترابيزة " + first.table : "في المحل";
-    var cust = first.customer && (first.customer.name || first.customer.phone)
-      ? " · " + esc(first.customer.name || "") + (first.customer.phone ? " · " + esc(first.customer.phone) : "")
+      : first.table ? "ترابيزة " + num(first.table) : "في المحل";
+    var cu = first.customer || {};
+    var cust = (cu.name || cu.phone)
+      ? " · " + esc(cu.name || "") + (cu.phone ? " · " + esc(cu.phone) : "")
       : "";
-    var addr = first.customer && first.customer.address
-      ? '<div class="cust__addr">📍 ' + esc(first.customer.address) + "</div>" : "";
+    var addr = cu.address ? '<div class="cust__addr">📍 ' + esc(cu.address) + "</div>" : "";
     var lines = b.orders.map(function (o) {
-      return '<div class="bill__o"><span class="pill" data-s="' + o.status + '">' + (LABEL[o.status] || o.status) + "</span>" +
-        "<b>" + o.id + "</b><em>" + (o.total || 0) + " ج.م</em></div>";
+      return '<div class="bill__o"><span class="pill" data-s="' + esc(o.status) + '">' + esc(LABEL[o.status] || o.status) + "</span>" +
+        "<b>" + esc(o.id) + "</b><em>" + num(o.total) + " ج.م</em></div>";
     }).join("");
     return '<article class="card bill" data-closed="' + (b.closed ? "1" : "0") + '">' +
       '<div class="card__top"><div class="tno" data-kind="bill"><b>🧾</b><small>فاتورة</small></div>' +
-      '<div class="card__meta"><b>' + b.id + "</b><span>" + who + cust + " · " + timeStr(b.ts) + "</span>" + addr + "</div>" +
+      '<div class="card__meta"><b>' + esc(b.id) + "</b><span>" + who + cust + " · " + esc(timeStr(b.ts)) + "</span>" + addr + "</div>" +
       (b.closed ? '<span class="pill" data-s="done">مقفولة</span>' : '<span class="pill" data-s="new">مفتوحة</span>') +
       (sameKeyCount > 1 ? '<span class="pill" data-s="edited">' + (idx + 1) + " من " + sameKeyCount + "</span>" : "") + "</div>" +
       '<div class="bill__orders">' + lines + "</div>" +
-      '<div class="total">إجمالي الفاتورة: <b>' + total + " ج.م</b></div>" +
-      (feeSum ? '<div class="total">منها توصيل: <b>' + feeSum + " ج.م</b></div>" : "") +
-      '<div class="acts">' + (b.closed ? "" : '<button class="btn btn--go" data-close-bill="' + b.id + '">تصفية الفاتورة</button>') + "</div>" +
+      '<div class="total">إجمالي الفاتورة: <b>' + num(total) + " ج.م</b></div>" +
+      (feeSum ? '<div class="total">منها توصيل: <b>' + num(feeSum) + " ج.م</b></div>" : "") +
+      '<div class="acts">' + (b.closed ? "" : '<button class="btn btn--go" data-close-bill="' + esc(b.id) + '">تصفية الفاتورة</button>') + "</div>" +
       "</article>";
   }
 
@@ -411,13 +434,13 @@
 
   var clearBtn = $("#clearAll");
   if (clearBtn) clearBtn.addEventListener("click", function () {
-    if (!window.confirm("متأكد إنك عايز تمسح كل الطلبات من اللوحة؟ الخطوة دي بتخفي كل الطلبات القديمة.")) return;
-    publish({ v: 1, type: "reset", ts: Date.now() }).then(function () {
-      orders = [];
-      knownIds = {};
-      render();
-      tick();
-    });
+    if (!window.confirm("تمسح الطلبات المعروضة من الشاشة دي بس؟ (الطلبات نفسها مش بتتمسح من القناة)")) return;
+    // محلي على الجهاز ده بس — مفيش reset بيتبعت للقناة
+    try { localStorage.setItem("tbl.board.reset", String(Date.now())); } catch (e) {}
+    orders = [];
+    knownIds = {};
+    render();
+    tick();
   });
 
   document.addEventListener("click", function once() {

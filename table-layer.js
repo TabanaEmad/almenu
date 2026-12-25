@@ -1033,7 +1033,7 @@
     document.body.classList.add("tbl-on-trackpage");
     var bill = null;
 
-    function money2(n) { return (Math.round((n || 0) * 100) / 100).toString(); }
+    function money2(n) { var v = Number(n); if (!isFinite(v)) v = 0; return (Math.round(v * 100) / 100).toString(); }
     function kindLabel(o) {
       if (o.mode === "pickup") return "استلام من الفرع";
       if (o.mode === "delivery") return "توصيل";
@@ -1082,12 +1082,12 @@
         var editable = (x.status || "new") === "new";
         var acts = editable
           ? '<div class="tbl-edit__acts">' +
-            '<button type="button" class="tbl-btn tbl-btn--ghost" data-edit="' + x.id + '">عدّل الطلب</button>' +
-            (hasUndo(x.id) ? '<button type="button" class="tbl-btn tbl-btn--ghost" data-undo="' + x.id + '">رجّع التعديل الأخير</button>' : "") +
+            '<button type="button" class="tbl-btn tbl-btn--ghost" data-edit="' + esc(x.id) + '">عدّل الطلب</button>' +
+            (hasUndo(x.id) ? '<button type="button" class="tbl-btn tbl-btn--ghost" data-undo="' + esc(x.id) + '">رجّع التعديل الأخير</button>' : "") +
             "</div>"
           : '<p class="tbl-lock">' + esc(lockText(x.status)) + "</p>";
         return '<div class="tbl-bill__order" data-status="' + (x.status || "new") + '">' +
-          '<div class="tbl-bill__ohead"><b>' + x.id + (x.edited ? " ✏️" : "") + "</b><span>" + (STATUS_TXT[x.status] || STATUS_TXT.new) + "</span></div>" +
+          '<div class="tbl-bill__ohead"><b>' + esc(x.id) + (x.edited ? " ✏️" : "") + "</b><span>" + (STATUS_TXT[x.status] || STATUS_TXT.new) + "</span></div>" +
           its +
           (x.note ? '<div class="tbl-bill__note">📝 ' + esc(x.note) + "</div>" : "") +
           '<div class="tbl-bill__osum">إجمالي الطلب: <b>' + money2(x.total) + " ج.م</b>" +
