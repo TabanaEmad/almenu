@@ -106,9 +106,14 @@
   }
 
   var closedBills = {};
+  var askBills = {};
+  var autoClosed = {};
+  var IDLE_BILL_MS = 75 * 60000;      // فاتورة من غير نشاط ٧٥ دقيقة تتقفل لوحدها
   function fold(evs) {
     var byId = {};
     closedBills = {};
+    askBills = {};
+    autoClosed = {};
     evs.sort(function (a, b) { return (a._t || 0) - (b._t || 0); });
     var resetTs = 0;
     var nowMs = Date.now();
@@ -149,6 +154,9 @@
         if (e.status !== "new" && !o.lockAt) o.lockAt = e.ts || e._t;  // أول لحظة خرج فيها من «جديد»
       } else if (e.type === "bill.close" && e.billId) {
         closedBills[e.billId] = e.ts || e._t;
+        if (e.auto) autoClosed[e.billId] = true;
+      } else if (e.type === "bill.ask" && e.billId) {
+        askBills[e.billId] = Math.max(askBills[e.billId] || 0, e.ts || e._t || 0);
       }
     });
 
@@ -185,6 +193,23 @@
       // وصل بعد القفل ومحتاج تأكيد الكاشير
       tgt.pendingEdit = { items: e.items || [], total: e.total, fee: e.fee, note: e.note || "", ts: ts, rev: e.rev };
       tgt.editWarn = true;
+    });
+
+    // انتهاء تلقائي: أي فاتورة من غير نشاط ٧٥ دقيقة تعتبر مقفولة
+    var nowMs2 = Date.now();
+    var billLast = {};
+    Object.keys(byId).forEach(function (k) {
+      var o = byId[k];
+      var bid = o.billId || ("single-" + o.id);
+      var t = Math.max(o.ts || 0, o.statusAt || 0, o.editedAt || 0, askBills[bid] || 0);
+      billLast[bid] = Math.max(billLast[bid] || 0, t);
+    });
+    Object.keys(billLast).forEach(function (bid) {
+      if (closedBills[bid]) return;
+      if (billLast[bid] && nowMs2 - billLast[bid] > IDLE_BILL_MS) {
+        closedBills[bid] = billLast[bid];
+        autoClosed[bid] = true;
+      }
     });
 
     return Object.keys(byId).map(function (k) { return byId[k]; });
@@ -331,12 +356,19 @@
     return '<article class="card bill" data-closed="' + (b.closed ? "1" : "0") + '">' +
       '<div class="card__top"><div class="tno" data-kind="bill"><b>🧾</b><small>فاتورة</small></div>' +
       '<div class="card__meta"><b>' + esc(b.id) + "</b><span>" + who + cust + " · " + esc(timeStr(b.ts)) + "</span>" + addr + "</div>" +
-      (b.closed ? '<span class="pill" data-s="done">مقفولة</span>' : '<span class="pill" data-s="new">مفتوحة</span>') +
+      (b.closed
+        ? '<span class="pill" data-s="done">' + (autoClosed[b.id] ? "مقفولة تلقائيًا" : "مقفولة") + "</span>"
+        : (askBills[b.id]
+          ? '<span class="pill" data-s="ask">مستنية تصفية</span>'
+          : '<span class="pill" data-s="new">مفتوحة</span>')) +
       (sameKeyCount > 1 ? '<span class="pill" data-s="edited">' + (idx + 1) + " من " + sameKeyCount + "</span>" : "") + "</div>" +
       '<div class="bill__orders">' + lines + "</div>" +
       '<div class="total">إجمالي الفاتورة: <b>' + num(total) + " ج.م</b></div>" +
       (feeSum ? '<div class="total">منها توصيل: <b>' + num(feeSum) + " ج.م</b></div>" : "") +
-      '<div class="acts">' + (b.closed ? "" : '<button class="btn btn--go" data-close-bill="' + esc(b.id) + '">تصفية الفاتورة</button>') + "</div>" +
+      '<div class="acts">' + (b.closed ? "" :
+        (askBills[b.id]
+          ? '<button class="btn btn--main" data-close-bill="' + esc(b.id) + '">صفّي الفاتورة — العميل خلص</button>'
+          : '<button class="btn btn--go" data-close-bill="' + esc(b.id) + '">تصفية الفاتورة</button>')) + "</div>" +
       "</article>";
   }
 

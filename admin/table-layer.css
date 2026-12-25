@@ -483,3 +483,8 @@ body.has-tbl-track {
   border: 1px solid #e6b3ad; color: #8c2f22; display: grid; gap: 4px; }
 .tbl-badcode b { font-size: 14px; }
 .tbl-badcode span { font-size: 12.5px; line-height: 1.7; color: #7c4a42; }
+
+/* زرار «خلصت — اقفل فاتورتي» */
+.tbl-btn--ask { display: block; width: 100%; margin: 10px 0 0; background: var(--tbl-gold-s, #f7e3b6); color: #6b4a06;
+  border: 1px solid #e0c48a; border-radius: 12px; padding: 12px; font-weight: 700; font-size: 14px; cursor: pointer; }
+.tbl-btn--ask:disabled { opacity: .6; cursor: default; }

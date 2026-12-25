@@ -27,6 +27,7 @@
 
   CFG.bus = pickBus(CFG.bus, CFG.busTest);
   var K_BILL = "tbl.preview.bill";
+  var K_BILL_TS = "tbl.preview.billts";
   var K_HIST = "tbl.preview.history";
 
   function billId() {
@@ -35,8 +36,31 @@
     if (!b) {
       b = "BL-" + Date.now().toString(36).slice(-4).toUpperCase() + Math.random().toString(36).slice(2, 4).toUpperCase();
       try { sessionStorage.setItem(K_BILL, b); } catch (e) {}
+      try { sessionStorage.setItem(K_BILL_TS, String(Date.now())); } catch (e) {}
     }
     return b;
+  }
+  function billStartedAt() {
+    var t = 0;
+    try { t = Number(sessionStorage.getItem(K_BILL_TS) || 0); } catch (e) {}
+    return t || 0;
+  }
+  // فاتورة فاضية (ولا طلب) بتتقفل لوحدها بعد ١٥ دقيقة
+  var EMPTY_BILL_MS = 15 * 60000;
+  // فاتورة من غير أي نشاط ٧٥ دقيقة (بين ٦٠ و٩٠) بتتقفل لوحدها
+  var IDLE_BILL_MS = 75 * 60000;
+  function dropEmptyBill() {
+    var b = null;
+    try { b = sessionStorage.getItem(K_BILL); } catch (e) {}
+    if (!b) return;
+    var t = billStartedAt();
+    if (!t || Date.now() - t < EMPTY_BILL_MS) return;
+    var h = readHistory();
+    var has = false;
+    for (var i = 0; i < h.length; i++) if (h[i].id === b) { has = true; break; }
+    if (has) return;                       // فيها طلبات — مش فاضية
+    try { sessionStorage.removeItem(K_BILL); } catch (e) {}
+    try { sessionStorage.removeItem(K_BILL_TS); } catch (e) {}
   }
   function readHistory() {
     try { var h = JSON.parse(localStorage.getItem(K_HIST) || "[]"); return Array.isArray(h) ? h : []; } catch (e) { return []; }
@@ -1323,6 +1347,10 @@
         (closed
           ? '<a class="tbl-btn tbl-btn--go" href="' + esc(menuUrl(tN)) + '" data-newbill="1">ابدأ فاتورة جديدة</a>'
           : '<a class="tbl-btn tbl-btn--go" href="' + esc(menuUrl(tN)) + '">أضف طلب تاني</a>') +
+        (closed ? "" :
+          (askedTs
+            ? '<p class="tbl-trackpage__fine" data-askdone="1">✅ بعتنا للكاشير إنك خلصت — الفاتورة مستنية التصفية.</p>'
+            : '<button type="button" class="tbl-btn tbl-btn--ask" data-ask="1">خلصت — اقفل فاتورتي</button>')) +
         '<div class="tbl-inv__acts">' +
         '<button type="button" class="tbl-btn tbl-btn--ghost" data-print="1">اطبع الفاتورة / احفظ PDF</button>' +
         '<a class="tbl-btn tbl-btn--wa" target="_blank" rel="noopener" href="https://wa.me/?text=' +
@@ -1336,6 +1364,7 @@
     }
 
     var closedBills = {};
+    var askedTs = 0;
     var currentBillOrders = null;
     var offlineEl = null;
     function setOffline(on) {
@@ -1386,6 +1415,10 @@
           return e;
         }).sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
         if (!billOrders.length) billOrders = [mine];
+        askedTs = 0;
+        evs.forEach(function (e) {
+          if (e.type === "bill.ask" && e.billId && e.billId === mine.billId) askedTs = Math.max(askedTs, e.ts || 0);
+        });
         var edits = {};
         evs.forEach(function (e) { if (e.type === "order.edit" && e.id) edits[e.id] = e; });
         billOrders.forEach(function (x) {
@@ -1397,6 +1430,22 @@
           x.note = ed.note || "";
           x.edited = true;
         });
+        // انتهاء تلقائي: فاتورة من غير أي نشاط ٧٥ دقيقة تتقفل
+        var lastAct = 0;
+        billOrders.forEach(function (x) {
+          lastAct = Math.max(lastAct, x.ts || 0, x.statusAt || 0, x.editedAt || 0);
+        });
+        if (askedTs > lastAct) lastAct = askedTs;
+        if (lastAct && Date.now() - lastAct > IDLE_BILL_MS && !closedBills[bill.id]) {
+          closedBills[bill.id] = Date.now();
+          var flag = "tbl.preview.autoclosed." + bill.id;
+          var done = false;
+          try { done = sessionStorage.getItem(flag) === "1"; } catch (e) {}
+          if (!done) {
+            try { sessionStorage.setItem(flag, "1"); } catch (e) {}
+            publish({ v: 1, type: "bill.close", billId: bill.id, ts: Date.now(), auto: true });
+          }
+        }
         currentBillOrders = billOrders;
         render(mine, billOrders);
       });
@@ -1414,6 +1463,17 @@
       if (ub && currentBillOrders) {
         var oid3 = ub.getAttribute("data-undo");
         currentBillOrders.forEach(function (x) { if (x.id === oid3) undoEdit(x); });
+        return;
+      }
+      var ask = e.target.closest ? e.target.closest("[data-ask]") : null;
+      if (ask && currentBillOrders && bill && bill.id) {
+        ask.setAttribute("disabled", "disabled");
+        publish({ v: 1, type: "bill.ask", billId: bill.id, ts: Date.now(), mode: mode, table: table })
+          .then(function (ok) {
+            if (!ok) { ask.removeAttribute("disabled"); return; }
+            askedTs = Date.now();
+            poll();
+          });
         return;
       }
       if (e.target.closest && e.target.closest("[data-newbill]")) {
@@ -1635,6 +1695,7 @@
     // رجوع بالباك من غير ?t ومن غير مسار = حالة نضيفة
     if (raw === null && !mode) { ssDel(K_TABLE); table = null; tableAsked = false; }
 
+    dropEmptyBill();
     renderBar();
     renderPill();
     watchSheet();
