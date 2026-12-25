@@ -727,11 +727,14 @@
     bindSheet();
   }
 
-  function trackingUrl(id) {
+  function trackingUrl(id, tok) {
     try {
       var u = new URL(location.href);
       u.searchParams.set("order", id);
-      u.searchParams.delete("t");
+      if (tok) u.searchParams.set("o", tok); else u.searchParams.delete("o");
+      // الترابيزة تفضل مع العميل في اللينك — ميفقدهاش لما يرجع للمنيو
+      var tn = table;
+      if (tn && tableCode(tn)) { u.searchParams.set("t", String(tn)); u.searchParams.set("k", tableCode(tn)); }
       return u.toString();
     } catch (e) { return "?order=" + id; }
   }
@@ -1214,6 +1217,7 @@
     document.body.appendChild(wrap);
     document.body.classList.add("tbl-on-trackpage");
     var bill = null;
+    var tN = null;      // رقم الترابيزة بتاع الأوردر ده (لو الطلب على ترابيزة)
 
     function money2(n) { var v = Number(n); if (!isFinite(v)) v = 0; return (Math.round(v * 100) / 100).toString(); }
     function kindLabel(o) {
@@ -1294,8 +1298,8 @@
         (ordersHtml || '<p class="tbl-hist__empty">مفيش أوردرات في الفاتورة دي.</p>') +
         "</div>" +
         (closed
-          ? '<a class="tbl-btn tbl-btn--go" href="./" data-newbill="1">ابدأ فاتورة جديدة</a>'
-          : '<a class="tbl-btn tbl-btn--go" href="./">أضف طلب تاني</a>') +
+          ? '<a class="tbl-btn tbl-btn--go" href="' + esc(menuUrl(tN)) + '" data-newbill="1">ابدأ فاتورة جديدة</a>'
+          : '<a class="tbl-btn tbl-btn--go" href="' + esc(menuUrl(tN)) + '">أضف طلب تاني</a>') +
         '<div class="tbl-inv__acts">' +
         '<button type="button" class="tbl-btn tbl-btn--ghost" data-print="1">اطبع الفاتورة / احفظ PDF</button>' +
         '<a class="tbl-btn tbl-btn--wa" target="_blank" rel="noopener" href="https://wa.me/?text=' +
@@ -1305,7 +1309,7 @@
           ? ""
           : '<h2 class="tbl-hist__title">طلباتك القديمة</h2>' +
             '<div class="tbl-hist">' + historyHtml(bill ? bill.id : null) + "</div>") +
-        '<a class="tbl-btn tbl-btn--ghost" href="./">ارجع للمنيو</a></div>';
+        '<a class="tbl-btn tbl-btn--ghost" href="' + esc(menuUrl(tN)) + '">ارجع للمنيو</a></div>';
     }
 
     var closedBills = {};
@@ -1326,7 +1330,7 @@
       if (currentBillOrders) { setOffline(true); return; }   // سيب آخر نسخة معروضة زي ما هي
       wrap.innerHTML = '<div class="tbl-trackpage__card"><h1>مفيش اتصال</h1>' +
         '<p class="tbl-trackpage__fine">النت واقف عندنا دلوقتي — بنحاول تاني لوحدنا. سيب الصفحة مفتوحة.</p>' +
-        '<a class="tbl-btn tbl-btn--ghost" href="./">ارجع للمنيو</a></div>';
+        '<a class="tbl-btn tbl-btn--ghost" href="' + esc(menuUrl(tN)) + '">ارجع للمنيو</a></div>';
       offlineEl = null;
       setOffline(true);
     }
@@ -1344,10 +1348,11 @@
         if (!mine) {
           wrap.innerHTML = '<div class="tbl-trackpage__card"><h1>مش لاقيين الطلب ده</h1>' +
             '<p class="tbl-trackpage__fine">اتأكد من الرقم أو ارجع للمنيو.</p>' +
-            '<a class="tbl-btn tbl-btn--ghost" href="./">ارجع للمنيو</a></div>';
+            '<a class="tbl-btn tbl-btn--ghost" href="' + esc(menuUrl(tN)) + '">ارجع للمنيو</a></div>';
           return;
         }
         mine.status = statuses[id] || mine.status;
+        tN = mine.table || null;
         bill = { id: mine.billId || "" };
         var billOrders = evs.filter(function (e) {
           return e.type === "order" && mine.billId && e.billId === mine.billId;
