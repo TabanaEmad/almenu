@@ -41,18 +41,20 @@
   function readHistory() {
     try { var h = JSON.parse(localStorage.getItem(K_HIST) || "[]"); return Array.isArray(h) ? h : []; } catch (e) { return []; }
   }
-  function recordHistory(p) {
+  function recordHistory(p, addr) {
     try {
       var h = readHistory();
       var bill = null;
       for (var i = 0; i < h.length; i++) if (h[i].id === p.billId) { bill = h[i]; break; }
+      var cu = p.customer ? { name: p.customer.name || "", phone: p.customer.phone || "" } : null;
+      if (cu && addr) cu.address = addr;      // العنوان محلي على جهاز العميل بس
       var line = {
         orderId: p.id, ts: p.ts, mode: p.mode, table: p.table, total: p.total,
         items: p.items, slot: p.slot, etaAt: p.etaAt, status: "new",
-        customer: p.customer || null
+        customer: cu
       };
       if (!bill) {
-        bill = { id: p.billId, ts: p.ts, mode: p.mode, table: p.table, orders: [], closed: false, customer: p.customer || null };
+        bill = { id: p.billId, ts: p.ts, mode: p.mode, table: p.table, orders: [], closed: false, customer: cu };
         h.unshift(bill);
       }
       bill.orders.push(line);
@@ -215,6 +217,17 @@
     }
     return "TB-" + out;
   }
+  // توكن طويل عشوائي للينك المتابعة — مينفعش يتخمّن من رقم الأوردر
+  function newToken() {
+    var AB = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", out = "";
+    var buf = null;
+    try { buf = new Uint32Array(24); window.crypto.getRandomValues(buf); } catch (e) { buf = null; }
+    for (var i = 0; i < 24; i++) {
+      var r = buf ? buf[i] : Math.floor(Math.random() * 4294967296);
+      out += AB.charAt(r % AB.length);
+    }
+    return out;
+  }
   // معرّف ثابت لنفس السلة: لو اتبعت مرتين (دوسة مزدوجة أو رجوع) اللوحة تعتبره نفس الأوردر
   var inFlight = false;
   function cartSignature(cart, kind, extra) {
@@ -225,8 +238,13 @@
     var saved = ssGet("tbl.preview.pending");
     if (saved && saved.sig === sig && saved.id) return saved.id;
     var id = newOrderId();
-    ssSet("tbl.preview.pending", { sig: sig, id: id });
+    ssSet("tbl.preview.pending", { sig: sig, id: id, tok: newToken() });
     return id;
+  }
+  function stableToken(sig) {
+    var saved = ssGet("tbl.preview.pending");
+    if (saved && saved.sig === sig && saved.tok) return saved.tok;
+    return newToken();
   }
   function clearPending() { ssDel("tbl.preview.pending"); }
 
@@ -643,9 +661,11 @@
     if (inFlight) return;
     var kind = mode === "pickup" ? "pickup" : "table";
     var slot = kind === "pickup" ? slotPicked() : null;
-    var id = stableOrderId(cartSignature(cart, kind, (table || "") + "/" + (slot || "")));
+    var sig = cartSignature(cart, kind, (table || "") + "/" + (slot || ""));
+    var id = stableOrderId(sig);
+    var tok = stableToken(sig);
     var payload = {
-      v: 1, type: "order", mode: kind, id: id, table: kind === "table" ? table : null,
+      v: 1, type: "order", mode: kind, id: id, tok: tok, table: kind === "table" ? table : null,
       ts: Date.now(), status: "new", billId: billId(),
       items: cart.map(function (it) { return { qty: it.qty || 1, name: it.name, opt: it.option || it.opt || "", price: (it.unit || 0) * (it.qty || 1) }; }),
       total: cartTotal(cart), note: note, slot: slot,
@@ -684,12 +704,12 @@
       clearPending();
       recordHistory(payload);
       setCart([]);
-      ssSet(K_ORDER, { id: payload.id, table: payload.table, mode: payload.mode, status: "new", at: Date.now(), etaAt: payload.etaAt });
+      ssSet(K_ORDER, { id: payload.id, tok: payload.tok || "", table: payload.table, mode: payload.mode, status: "new", at: Date.now(), etaAt: payload.etaAt });
       showTracker(payload);
       startPolling();
       showSent(payload);
       // رجوع لصفحة متابعة نضيفة: بيصفّر سلة التطبيق من الذاكرة كمان
-      setTimeout(function () { location.replace(trackingUrl(payload.id)); }, 900);
+      setTimeout(function () { location.replace(trackingUrl(payload.id, payload.tok)); }, 900);
     });
   }
 
@@ -699,7 +719,7 @@
     var where = p.mode === "pickup"
       ? "استلام من " + BRANCH + (p.slot ? " · بعد " + p.slot + " دقيقة" : "")
       : p.mode === "delivery" ? "توصيل للمنزل" : "ترابيزة " + p.table;
-    var url = trackingUrl(p.id);
+    var url = trackingUrl(p.id, p.tok);
     card.innerHTML =
       '<div class="tbl-done"><div class="tbl-done__ic">' +
       '<svg viewBox="0 0 24 24" width="46" height="46" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#2f6b4f"/><path d="M7 12.4l3.2 3.2L17 9" fill="none" stroke="#fffdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
@@ -785,7 +805,7 @@
       '<span class="tbl-track__dot"></span>' +
       '<div class="tbl-track__txt"><b>طلبك ' + o.id + (where ? " · " + where : "") + "</b>" +
       "<span>" + statusLine(o) + eta + "</span></div>" +
-      '<a class="tbl-track__go" href="' + trackingUrl(o.id) + '">متابعة</a>' +
+      '<a class="tbl-track__go" href="' + trackingUrl(o.id, o.tok) + '">متابعة</a>' +
       '<button type="button" class="tbl-track__x" aria-label="إغلاق">✕</button>';
     $(".tbl-track__x", tracker).addEventListener("click", function () { removeTracker(); ssDel(K_ORDER); });
   }
@@ -806,7 +826,8 @@
           updateHistoryStatus(saved.id, latest);
         }
         if (ord || latest) {
-          var merged = ord || { id: saved.id, table: saved.table, mode: saved.mode, etaAt: saved.etaAt };
+          var merged = ord || { id: saved.id, tok: saved.tok, table: saved.table, mode: saved.mode, etaAt: saved.etaAt };
+          if (!merged.tok && saved.tok) merged.tok = saved.tok;
           merged.status = latest || saved.status;
           showTracker(merged);
           if (latest === "done") { setTimeout(function () { removeTracker(); ssDel(K_ORDER); }, 18000); }
@@ -1213,7 +1234,8 @@
     return lines.join("\n");
   }
 
-  function renderTrackingPage(id) {
+  function renderTrackingPage(id, tok) {
+    tok = String(tok || "").toUpperCase();
     var wrap = el("div", "tbl-trackpage");
     document.body.appendChild(wrap);
     document.body.classList.add("tbl-on-trackpage");
@@ -1346,9 +1368,11 @@
           if (e.type === "status" && e.id) statuses[e.id] = e.status;
         });
         setOffline(false);
-        if (!mine) {
+        // توكن اللينك لازم يطابق — الرقم لوحده مش كفاية
+        var wantTok = String((mine && mine.tok) || "").toUpperCase();
+        if (!mine || (wantTok && wantTok !== tok)) {
           wrap.innerHTML = '<div class="tbl-trackpage__card"><h1>مش لاقيين الطلب ده</h1>' +
-            '<p class="tbl-trackpage__fine">اتأكد من الرقم أو ارجع للمنيو.</p>' +
+            '<p class="tbl-trackpage__fine">اللينك مش مظبوط. افتح لينك المتابعة اللي وصلك، أو ارجع للمنيو.</p>' +
             '<a class="tbl-btn tbl-btn--ghost" href="' + esc(menuUrl(tN)) + '">ارجع للمنيو</a></div>';
           return;
         }
@@ -1476,13 +1500,16 @@
     if (!cart.length) return false;
     var kind = v.pickup ? "pickup" : "delivery";
     var slot = kind === "pickup" ? SLOTS[1] : null;
-    var id = stableOrderId(cartSignature(cart, kind, (v.phone || "") + "/" + (slot || "")));
+    var sig = cartSignature(cart, kind, (v.phone || "") + "/" + (slot || ""));
+    var id = stableOrderId(sig);
+    var tok = stableToken(sig);
     var itemsT = Math.round(cartTotal(cart) * 100) / 100;
     var grand = v.total != null ? v.total : itemsT;
     var fee = Math.round(Math.max(0, grand - itemsT) * 100) / 100;   // رسوم التوصيل بتتحفظ على الطلب
     var payload = {
-      v: 1, type: "order", mode: kind, id: id, table: null, ts: Date.now(), status: "new", billId: billId(),
-      customer: { name: v.name, phone: v.phone, address: v.address },
+      v: 1, type: "order", mode: kind, id: id, tok: tok, table: null, ts: Date.now(), status: "new", billId: billId(),
+      // عنوان العميل مش بيتبعت على القناة (قناة مفتوحة) — بيتخزن على جهاز العميل بس
+      customer: { name: v.name, phone: v.phone },
       items: cart.map(function (it) { return { qty: it.qty || 1, name: it.name, opt: it.option || it.opt || "", price: (it.unit || 0) * (it.qty || 1) }; }),
       fee: fee,
       total: Math.round((itemsT + fee) * 100) / 100,
@@ -1510,13 +1537,13 @@
       inFlight = false;
       if (!ok) { showSendError(payload); return; }
       clearPending();
-      recordHistory(payload);
+      recordHistory(payload, v.address);
       setCart([]);
-      ssSet(K_ORDER, { id: id, mode: kind, status: "new", at: Date.now(), etaAt: payload.etaAt });
+      ssSet(K_ORDER, { id: id, tok: tok, mode: kind, status: "new", at: Date.now(), etaAt: payload.etaAt });
       showTracker(payload);
       startPolling();
       showSent(payload);
-      setTimeout(function () { location.replace(trackingUrl(id)); }, 900);
+      setTimeout(function () { location.replace(trackingUrl(id, tok)); }, 900);
       });
     });
     return true;
@@ -1574,7 +1601,7 @@
     // صفحة متابعة طلب
     if (orderParam && /^TB-[A-Z0-9]+$/i.test(orderParam)) {
       removeBar();
-      renderTrackingPage(orderParam.toUpperCase());
+      renderTrackingPage(orderParam.toUpperCase(), params.get("o") || "");
       return;
     }
 

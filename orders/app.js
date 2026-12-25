@@ -242,6 +242,8 @@
       who = '<div class="cust">👤 ' + esc(cu.name || "بدون اسم") +
         (cu.phone ? ' · <a href="tel:' + esc(String(cu.phone).replace(/[^\d+]/g, "")) + '">' + esc(cu.phone) + "</a>" : "") +
         (cu.address ? '<div class="cust__addr">📍 ' + esc(cu.address) + "</div>" : "") + "</div>";
+    } else if (o.mode === "delivery") {
+      who = '<div class="cust">🛵 توصيل — العنوان مع العميل، كلّمه على رقمه.</div>';
     }
 
     var total = o.total != null ? '<div class="total">الإجمالي: <b>' + num(o.total) + " ج.م</b></div>" : "";
