@@ -316,9 +316,10 @@
   // لينكات صاحب المحل — على صفحة لوحة التحكم بس (/admin)
   function mountOwnerLinks() {
     if (!/(^|\/)(admin|qr)\/?$/.test(location.pathname)) return;
-    var p = location.pathname;
-    // لينكات مطلقة من جذر الموقع (صفحات صاحب المحل جوّه فولدر، فـ"../" بترجّعنا للجذر)
-    var root = /\/$/.test(p) ? "../" : "../";
+    // لينكات مطلقة من جذر الموقع (صفحات صاحب المحل جوّه فولدر)
+    var base = document.documentElement.getAttribute("data-base");
+    if (base == null) base = "";
+    var root = base.replace(/\/$/, "") + "/";
     var box = el("div", "tbl-owner");
     box.innerHTML =
       '<h3>لوحة الطلبات والأكواد</h3>' +
@@ -1574,6 +1575,12 @@
     if (orderParam && /^TB-[A-Z0-9]+$/i.test(orderParam)) {
       removeBar();
       renderTrackingPage(orderParam.toUpperCase());
+      return;
+    }
+
+    // صفحات جوه فولدر (المكان / الكيو آر / لوحة الأسعار) — مش صفحات طلب
+    if (/\/(info|qr|admin)\/?$/i.test(location.pathname)) {
+      mountOwnerLinks();
       return;
     }
 

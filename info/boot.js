@@ -4,7 +4,8 @@
   var CART_KEY = 'almenu.cart.v1';
   var p = location.pathname;
   p = p.replace(/index\.html?$/i, '');
-  p = p.replace(/\/(info|qr)\/$/i, '/');
+  /* صفحات جوه فولدر (info / qr / admin) بتحمّل نفس الملفات — الجذر هو جذر الموقع */
+  p = p.replace(/\/(info|qr|admin)\/?$/i, '');
   p = p.replace(/\/+$/, '');
   document.documentElement.setAttribute('data-base', p);
 
