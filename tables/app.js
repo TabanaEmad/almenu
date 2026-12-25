@@ -16,7 +16,8 @@
     var base = baseUrl();
     var out = "";
     for (var i = 1; i <= n; i++) {
-      var url = base + "?t=" + i;
+      var k = (T.codes && T.codes[String(i)]) || "";
+      var url = base + "?t=" + i + (k ? "&k=" + k : "");
       var qr = qrcode(0, "M");
       qr.addData(url);
       qr.make();

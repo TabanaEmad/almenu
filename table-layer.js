@@ -13,6 +13,7 @@
     bus: T.bus || "https://ntfy.hostux.net/tablia-tbl-4k7q2m9x",
     busTest: T.busTest || "https://ntfy.hostux.net/tablia-test-only-7k2",
     cartKey: T.cartKey || "almenu.preview.cart",
+    codes: T.codes || null,
     brand: T.brand || "لقمة",
     pollMs: 8000
   };
@@ -262,12 +263,20 @@
     if (pathBar && pathBar.parentNode) pathBar.parentNode.removeChild(pathBar);
     pathBar = null;
   }
+  function showBadCode() {
+    var b = el("div", "tbl-badcode");
+    b.innerHTML = '<b>الكود مش مقروء — اسكان كود الترابيزة تاني</b>' +
+      "<span>الكود اللي في اللينك مش مطابق لرقم الترابيزة. امسح الكود اللي على الترابيزة بكاميرا الموبايل من جديد.</span>";
+    var host = document.querySelector(".tb-nav") || document.body;
+    if (host.parentNode) host.parentNode.insertBefore(b, host.nextSibling);
+    else document.body.appendChild(b);
+  }
+
   function renderPathBar() {
     if (pathBar || table || mode) return;
     pathBar = el("div", "tbl-pathbar");
     pathBar.innerHTML =
       '<span class="tbl-pathbar__t">إزاي تحب تطلب؟</span>' +
-      '<button type="button" class="tbl-pathbar__b" data-m="table">ترابيزة</button>' +
       '<button type="button" class="tbl-pathbar__b" data-m="delivery">توصيل</button>' +
       '<button type="button" class="tbl-pathbar__b" data-m="pickup">استلام من الفرع</button>';
     var host = document.querySelector(".tb-nav") || document.querySelector(".tb-app") || document.body;
@@ -308,8 +317,7 @@
       '<div class="tbl-choose__head"><h2>إزاي تحب تطلب؟</h2>' +
       '<button type="button" class="tbl-sheet__x" aria-label="إغلاق">✕</button></div>' +
       (hint ? '<p class="tbl-choose__hint">' + esc(hint) + "</p>" : "") +
-      '<button type="button" class="tbl-opt" data-m="table"><span class="tbl-opt__ic">🪑</span>' +
-      "<span><b>أنا على ترابيزة</b><small>امسح كود الترابيزة أو اختار رقمها</small></span></button>" +
+      '<p class="tbl-choose__hint">قاعد على ترابيزة؟ امسح الكود اللي على الترابيزة بكاميرا الموبايل — الطلب بيرتبط بالترابيزة لوحده.</p>' +
       '<button type="button" class="tbl-opt" data-m="delivery"><span class="tbl-opt__ic">' + '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 7h5l2 8h6l3-6h2" fill="none" stroke="#7a2a1d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="17.5" r="2" fill="none" stroke="#7a2a1d" stroke-width="1.8"/><circle cx="17" cy="17.5" r="2" fill="none" stroke="#7a2a1d" stroke-width="1.8"/></svg>' + '</span>' +
       "<span><b>توصيل للمنزل</b><small>الطلب يوصلك على العنوان · رسوم التوصيل تظهر في السلة</small></span></button>" +
       '<button type="button" class="tbl-opt" data-m="pickup"><span class="tbl-opt__ic">🛍️</span>' +
@@ -364,8 +372,7 @@
       bar.innerHTML =
         '<div class="tbl-bar__icon">🪑</div>' +
         '<div class="tbl-bar__txt"><strong>إنت قاعد على ترابيزة ' + table + "</strong>" +
-        "<span>طلبك هيوصل للمطبخ مربوط بالترابيزة دي</span></div>" +
-        '<button type="button" class="tbl-bar__btn">تغيير</button>';
+        "<span>طلبك هيوصل للمطبخ مربوط بالترابيزة دي</span></div>";
     } else if (ml) {
       bar.setAttribute("data-state", "known");
       bar.innerHTML =
@@ -384,6 +391,18 @@
 
   /* ---------- زرار «طلب في المحل» ---------- */
   var pill = null;
+  // كود الترابيزة: بيتطابق مع الرقم، ومن غيره مفيش ربط بترابيزة
+  function tableCode(n) {
+    if (!CFG.codes) return null;
+    var c = CFG.codes[String(n)];
+    return c ? String(c) : null;
+  }
+  function codeOk(n, k) {
+    var want = tableCode(n);
+    if (!want || !k) return false;
+    return String(k).trim() === want;
+  }
+
   // الشريط اللي فوق بيقوم بالدور — شيلنا الزرار العايم اللي كان بيغطي المنيو
   function renderPill() {
     if (pill && pill.parentNode) pill.parentNode.removeChild(pill);
@@ -1315,6 +1334,9 @@
     var orderParam = params.get("order");
     var raw = params.get("t") !== null ? params.get("t") : params.get("table");
 
+    var kParam = params.get("k");
+    var badCode = false;
+
     // صفحة متابعة طلب
     if (orderParam && /^TB-[A-Z0-9]+$/i.test(orderParam)) {
       removeBar();
@@ -1325,12 +1347,17 @@
     mode = getMode();
     if (raw !== null) {
       var n = /^\d{1,2}$/.test(String(raw).trim()) ? parseInt(raw, 10) : null;
-      if (n && n >= 1 && n <= CFG.tables) {
+      // الترابيزة بقت بكود موقّع: الرقم والكود لازم يتطابقوا
+      if (n && n >= 1 && n <= CFG.tables && codeOk(n, kParam)) {
         table = n; tableAsked = true; mode = "table";
         ssSet(K_TABLE, n);
         try { sessionStorage.setItem(K_MODE, "table"); } catch (e) {}
       }
-      else { tableAsked = true; mode = null; ssDel(K_TABLE); }
+      else {
+        badCode = true; tableAsked = false; mode = null;
+        ssDel(K_TABLE);
+        try { sessionStorage.removeItem(K_MODE); } catch (e) {}
+      }
     } else if (mode === "table") {
       var s = ssGet(K_TABLE);
       if (typeof s === "number" && s >= 1 && s <= CFG.tables) { table = s; tableAsked = true; }
@@ -1349,6 +1376,8 @@
       showTracker(last);
       startPolling();
     }
+
+    if (badCode) showBadCode();
 
     // أول شاشة: شريط اختيار المسار (مش نافذة بتحجب المنيو)
     if (!table && !mode) setTimeout(renderPathBar, 300);

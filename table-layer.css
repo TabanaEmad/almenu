@@ -476,3 +476,9 @@ body.has-tbl-track {
 .tbl-owner h3 { margin: 0; font-size: 16px; color: #7a2a1d; }
 .tbl-owner p { margin: 0; font-size: 12.5px; color: #6b5b52; }
 .tbl-owner .tbl-btn { display: block; text-align: center; }
+
+/* ---- كود الترابيزة الغلط ---- */
+.tbl-badcode { margin: 10px 12px; padding: 12px 14px; border-radius: 14px; background: #fdeceb;
+  border: 1px solid #e6b3ad; color: #8c2f22; display: grid; gap: 4px; }
+.tbl-badcode b { font-size: 14px; }
+.tbl-badcode span { font-size: 12.5px; line-height: 1.7; color: #7c4a42; }
