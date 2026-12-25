@@ -275,9 +275,12 @@
     var b = el("div", "tbl-badcode");
     b.innerHTML = '<b>الكود مش مقروء — اسكان كود الترابيزة تاني</b>' +
       "<span>الكود اللي في اللينك مش مطابق لرقم الترابيزة. امسح الكود اللي على الترابيزة بكاميرا الموبايل من جديد.</span>";
-    var host = document.querySelector(".tb-nav") || document.body;
-    if (host.parentNode) host.parentNode.insertBefore(b, host.nextSibling);
-    else document.body.appendChild(b);
+    document.body.insertBefore(b, document.body.firstChild);
+    // لو الشريط رندر بعدنا، ننقلها تحته
+    setTimeout(function () {
+      var nav = document.querySelector(".tb-nav");
+      if (nav && nav.parentNode && b.parentNode) nav.parentNode.insertBefore(b, nav.nextSibling);
+    }, 700);
   }
 
   function renderPathBar() {
@@ -297,6 +300,8 @@
       if (m === "table") { tableAsked = true; removePathBar(); openPicker(); return; }
       setMode(m);
       removePathBar();
+      renderBar();
+      renderPill();
       var cart = getCart();
       if (cart.length) openCartSheet();
     });
@@ -340,6 +345,8 @@
         closeChooser();
         if (m === "table") { tableAsked = true; openPicker(); return; }
         setMode(m);
+        renderBar();
+        renderPill();
         var cart = getCart();
         if (cart.length) openCartSheet();
       });
@@ -645,6 +652,19 @@
   function submitOrder(payload) {
     if (inFlight) return;
     inFlight = true;
+    billClosed(payload.billId).then(function (isClosed) {
+      if (!isClosed) return false;
+      inFlight = false;
+      closeSheet();
+      showBillClosed();
+      return true;
+    }).then(function (blocked) {
+      if (blocked) return;
+      return submitOrderNow(payload);
+    });
+  }
+
+  function submitOrderNow(payload) {
     var card = sheet ? $(".tbl-sheet__card", sheet) : null;
     if (card) card.innerHTML =
       '<div class="tbl-done"><div class="tbl-wait"><span class="tbl-spin"></span></div>' +
@@ -1110,7 +1130,7 @@
         '<div class="tbl-inv__brand">' + CFG.brand + " · " + dateStr(o ? o.ts : Date.now()) + "</div>" +
         '<p class="tbl-inv__kind">' + kindLabel(o || {}) +
         (o && o.mode === "delivery" && o.customer && o.customer.address ? " · " + esc(o.customer.address) : "") +
-        (o && o.mode === "pickup" && o.etaAt ? " · الاستلام حوالي " + hhmm(o.etaAt) : "") + "</p>" +
+        "</p>" +
         '<div class="tbl-bill">' +
         '<div class="tbl-bill__head"><span>' + (closed ? "فاتورتك اتقفلت" : "فاتورتك الحالية") + "</span><b>" + money2(total) + " ج.م</b></div>" +
         (bm.fee
@@ -1127,8 +1147,10 @@
         '<a class="tbl-btn tbl-btn--wa" target="_blank" rel="noopener" href="https://wa.me/?text=' +
         encodeURIComponent(invoiceText(billOrders, total, closed)) + '">شارك الفاتورة على واتساب</a>' +
         "</div>" +
-        '<h2 class="tbl-hist__title">طلباتك القديمة</h2>' +
-        '<div class="tbl-hist">' + historyHtml(bill ? bill.id : null) + "</div>" +
+        ((o && o.mode === "table")
+          ? ""
+          : '<h2 class="tbl-hist__title">طلباتك القديمة</h2>' +
+            '<div class="tbl-hist">' + historyHtml(bill ? bill.id : null) + "</div>") +
         '<a class="tbl-btn tbl-btn--ghost" href="./">ارجع للمنيو</a></div>';
     }
 
@@ -1254,6 +1276,30 @@
     return { name: name, phone: phone, address: addr, note: note, total: total, pickup: !!pickupChip, dlg: dlg };
   }
 
+  function billClosed(bid) {
+    return fetchEventsR().then(function (res) {
+      if (!res.ok) return false;
+      var closed = false;
+      res.events.forEach(function (e) { if (e.type === "bill.close" && e.billId === bid) closed = true; });
+      return closed;
+    });
+  }
+  function showBillClosed() {
+    var s = el("div", "tbl-sheet");
+    s.innerHTML = '<div class="tbl-sheet__card"><div class="tbl-done">' +
+      '<div class="tbl-done__ic">🧾</div><h2>الفاتورة دي اتقفلت</h2>' +
+      '<p class="tbl-done__note">فاتورتك القديمة اتصفت. سلة طلبك زي ما هي — ابدأ فاتورة جديدة وهنكمّل.</p>' +
+      '<button type="button" class="tbl-btn tbl-btn--go" data-new="1">ابدأ فاتورة جديدة</button></div></div>';
+    document.body.appendChild(s);
+    s.addEventListener("click", function (e) {
+      if (e.target === s || (e.target.closest && e.target.closest("[data-new]"))) {
+        try { sessionStorage.removeItem(K_BILL); } catch (err) {}
+        if (s.parentNode) s.parentNode.removeChild(s);
+        openSheet();
+      }
+    });
+  }
+
   function captureDelivery(btn) {
     if (inFlight) return false;
     var v = sheetValues();
@@ -1282,7 +1328,17 @@
       '<div class="tbl-done"><div class="tbl-wait"><span class="tbl-spin"></span></div>' +
       "<h2>بنبعت طلبك للمطبخ…</h2><p class=\"tbl-done__note\">ثانية واحدة.</p></div>";
     inFlight = true;
-    sendOrderEvent(payload).then(function () { return confirmOrder(id); }).then(function (ok) {
+    billClosed(payload.billId).then(function (isClosed) {
+      if (!isClosed) return false;
+      inFlight = false;
+      try { v.dlg.close(); } catch (e) {}
+      if (sheet && sheet.parentNode) sheet.parentNode.removeChild(sheet);
+      sheet = null;
+      showBillClosed();
+      return true;
+    }).then(function (blocked) {
+      if (blocked) return;
+      return sendOrderEvent(payload).then(function () { return confirmOrder(id); }).then(function (ok) {
       inFlight = false;
       if (!ok) { showSendError(payload); return; }
       clearPending();
@@ -1293,6 +1349,7 @@
       startPolling();
       showSent(payload);
       setTimeout(function () { location.replace(trackingUrl(id)); }, 900);
+      });
     });
     return true;
   }
@@ -1301,13 +1358,13 @@
   function relabelSheet() {
     var dlg = $("dialog.tb-sheet");
     if (!dlg || !dlg.open) return;
-    $$("button", dlg).forEach(function (b) {
-      var t = b.textContent || "";
+    $$("button, a", dlg).forEach(function (b) {
+      var t = (b.textContent || "").trim();
       if (/واتساب/.test(t) && /ابعت/.test(t)) b.textContent = "ابعت الطلب للمطبخ";
     });
-    $$("p", dlg).forEach(function (p) {
+    $$("p, span, small", dlg).forEach(function (p) {
       var t = p.textContent || "";
-      if (/واتساب/.test(t) && /الكاشير/.test(t)) p.textContent = "الطلب بيوصل للمطبخ، والكاشير بيأكده.";
+      if (/واتساب/.test(t) && !p.children.length) p.textContent = "الطلب بيوصل للمطبخ، والكاشير بيأكده.";
     });
   }
 
@@ -1323,6 +1380,7 @@
     dlg.setAttribute("data-watched", "1");
     new MutationObserver(function () { if (dlg.open) relabelSheet(); })
       .observe(dlg, { attributes: true, attributeFilter: ["open"], childList: true, subtree: true });
+    setInterval(function () { if (dlg.open) relabelSheet(); }, 700);
     // شرائح «استلام من الفرع» جوه الشيت القديم
     dlg.addEventListener("click", function (e) {
       var chip = e.target.closest ? e.target.closest(".tb-choice__row button") : null;
@@ -1367,8 +1425,10 @@
         try { sessionStorage.removeItem(K_MODE); } catch (e) {}
       }
     } else if (mode === "table") {
-      var s = ssGet(K_TABLE);
-      if (typeof s === "number" && s >= 1 && s <= CFG.tables) { table = s; tableAsked = true; }
+      // من غير كود ترابيزة في اللينك = مفيش ربط بترابيزة
+      ssDel(K_TABLE); table = null; tableAsked = false;
+      try { sessionStorage.removeItem(K_MODE); } catch (e) {}
+      mode = null;
     }
 
     // رجوع بالباك من غير ?t ومن غير مسار = حالة نضيفة
