@@ -1,4 +1,5 @@
 /* لوحة طلبات الترابيزات — الطبلية */
+[hidden] { display: none !important; }
 :root {
   --ink: #17110e;
   --ink2: #5f5148;
