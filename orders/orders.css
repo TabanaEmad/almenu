@@ -177,3 +177,32 @@ details pre {
 .item .item__opt { display:block; color:var(--brick,#7a2a1d); font-size:11.5px; font-weight:600; }
 
 .pill[data-s="ask"] { background: #f7e3b6; color: #6b4a06; border-color: #e0c48a; }
+
+/* شاشة دخول الموظفين */
+.login {
+  min-height: 100vh; display: grid; place-items: center; padding: 24px 16px;
+  background: radial-gradient(1200px 500px at 50% -10%, #241a14, #17110e 60%);
+}
+.login__card {
+  width: 100%; max-width: 380px; background: var(--white); border: 1px solid var(--line);
+  border-radius: 18px; padding: 22px 18px; box-shadow: 0 18px 50px rgba(0,0,0,0.35);
+}
+.login__mark { font-size: 26px; }
+.login__card h1 { margin: 8px 0 2px; font-size: 20px; }
+.login__sub { margin: 0 0 16px; font-size: 12.5px; color: var(--ink2); }
+.login__f { display: block; margin-bottom: 12px; }
+.login__f span { display: block; font-size: 12px; font-weight: 700; color: var(--ink2); margin-bottom: 6px; }
+.login__f input {
+  width: 100%; min-height: 46px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--cream); color: var(--ink); font: inherit; font-size: 15px; padding: 0 12px;
+}
+.login__f input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+.login__err { min-height: 18px; margin: 4px 0 10px; font-size: 12.5px; font-weight: 700; color: var(--red); }
+.login__btn { width: 100%; min-height: 48px; font-size: 15px; }
+.login__fine { margin: 12px 0 0; font-size: 11.5px; color: var(--ink2); text-align: center; }
+.hd__out {
+  border: 1px solid rgba(255,253,248,0.3); background: transparent; color: var(--white);
+  border-radius: 999px; padding: 0 12px; min-height: 32px; font: inherit; font-size: 12px;
+  font-weight: 700; cursor: pointer; margin-inline-start: 8px;
+}
+.hd__out:hover { background: rgba(255,253,248,0.12); }

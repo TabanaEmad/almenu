@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://tgduunwipsiqzkpgiqba.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>متابعة الطلب — لقمة</title>
+<meta name="description" content="تابع حالة طلبك من لقمة بكود الطلب: بيتجهّز، جاهز، خرج للتوصيل، أو تم التسليم.">
+<meta name="theme-color" content="#17110e">
+<link rel="stylesheet" href="./track.css">
+</head>
+<body>
+
+<header class="tp-hd">
+  <a class="tp-hd__brand" href="./">لقمة</a>
+  <span class="tp-hd__live"><span class="dot" id="live" data-off="0"></span><span id="liveTxt">متصل</span></span>
+</header>
+
+<main class="tp" id="tp">
+  <div class="tp-card" id="askCard">
+    <h1>تابع طلبك</h1>
+    <p class="tp-sub">اكتب كود الطلب اللي ظهر لك بعد ما بعتّ الطلب (شكله TB-XXXXXXXX).</p>
+    <form id="askForm" class="tp-form" novalidate>
+      <input id="code" type="text" inputmode="latin" autocomplete="off" spellcheck="false" placeholder="TB-XXXXXXXX" aria-label="كود الطلب">
+      <button type="submit" class="tp-btn tp-btn--go">اعرض حالة الطلب</button>
+    </form>
+    <p class="tp-err" id="askErr" role="alert"></p>
+  </div>
+
+  <div id="view" hidden></div>
+</main>
+
+<footer class="tp-ft">لقمة · الحالة بتتحدّث لوحدها كل ١٠ ثواني</footer>
+
+<script src="../table-config.js"></script>
+<script src="./track.js"></script>
+</body>
+</html>

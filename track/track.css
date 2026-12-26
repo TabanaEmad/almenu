@@ -1,0 +1,73 @@
+/* متابعة الطلب — نفس هوية منيو لقمة */
+:root {
+  --ink: #17110e; --ink2: #5f5148; --brick: #7a2a1d; --gold: #e9b44c;
+  --cream: #fbf5ea; --cream2: #f4ead8; --line: #e7ddcb; --green: #2f6b4f;
+  --white: #fffdf8; --red: #b3402c;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: Cairo, "SF Arabic", "Geeza Pro", "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif;
+  background: var(--cream); color: var(--ink); direction: rtl; min-height: 100vh;
+  display: flex; flex-direction: column;
+}
+.tp-hd {
+  display: flex; align-items: center; gap: 10px; padding: 12px 16px;
+  background: linear-gradient(180deg, #17110e, #241a14); color: var(--white);
+  border-bottom: 3px solid var(--gold);
+}
+.tp-hd__brand { font-weight: 700; font-size: 17px; color: var(--white); text-decoration: none; }
+.tp-hd__live {
+  margin-inline-start: auto; display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11px; color: rgba(255,253,248,0.8);
+  border: 1px solid rgba(255,253,248,0.25); border-radius: 999px; padding: 5px 10px;
+}
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #4f9c74; }
+.dot[data-off="1"] { background: var(--red); }
+.tp { flex: 1; padding: 16px; max-width: 560px; margin: 0 auto; width: 100%; }
+.tp-card {
+  background: var(--white); border: 1px solid var(--line); border-radius: 18px;
+  padding: 18px 16px; box-shadow: 0 6px 22px rgba(23,17,14,0.06);
+}
+.tp-card h1 { margin: 0 0 4px; font-size: 20px; }
+.tp-sub { margin: 0 0 14px; font-size: 13px; color: var(--ink2); }
+.tp-form { display: grid; gap: 10px; }
+.tp-form input {
+  min-height: 48px; border: 1px solid var(--line); border-radius: 12px; background: var(--cream);
+  color: var(--ink); font: inherit; font-size: 16px; padding: 0 12px; letter-spacing: 1px; text-align: center;
+}
+.tp-form input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+.tp-btn {
+  display: block; width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--cream2); color: var(--ink); font: inherit; font-size: 15px; font-weight: 700;
+  text-align: center; line-height: 46px; text-decoration: none; cursor: pointer; margin-top: 10px;
+}
+.tp-btn--go { background: var(--brick); color: var(--white); border-color: var(--brick); }
+.tp-btn--ghost { background: transparent; }
+.tp-err { min-height: 18px; margin: 10px 0 0; font-size: 12.5px; font-weight: 700; color: var(--red); }
+.tp-top { display: flex; align-items: flex-start; gap: 10px; }
+.tp-pill {
+  margin-inline-start: auto; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700;
+  background: var(--gold-soft, #f7e3b6); color: var(--ink); white-space: nowrap;
+}
+.tp-pill[data-s="cooking"] { background: #f7e3b6; }
+.tp-pill[data-s="ready"] { background: #dcefe2; color: #1f4a35; }
+.tp-pill[data-s="out"] { background: #e4e0f7; color: #2f2a5c; }
+.tp-pill[data-s="done"] { background: var(--green); color: var(--white); }
+.tp-pill[data-s="rejected"] { background: var(--red); color: var(--white); }
+.tp-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 6px; }
+.tp-step {
+  font-size: 11.5px; font-weight: 700; padding: 6px 10px; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--ink2); background: var(--cream);
+}
+.tp-step[data-on="1"] { background: var(--green); border-color: var(--green); color: var(--white); }
+.tp-steps--bad .tp-step { background: var(--red); border-color: var(--red); color: var(--white); }
+.tp-note { margin: 8px 0 12px; font-size: 13px; color: var(--ink2); }
+.tp-items { border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line); padding: 8px 0; }
+.tp-li { display: flex; align-items: baseline; gap: 8px; font-size: 14px; padding: 4px 0; }
+.tp-li__q { color: var(--ink2); font-weight: 700; }
+.tp-li__n { flex: 1; }
+.tp-li__o { display: block; font-size: 11.5px; color: var(--ink2); font-style: normal; }
+.tp-sum { display: flex; justify-content: space-between; font-size: 13.5px; padding: 6px 0; color: var(--ink2); }
+.tp-sum--total { color: var(--ink); font-size: 15px; border-top: 1px solid var(--line); margin-top: 4px; padding-top: 10px; }
+.tp-ft { text-align: center; font-size: 11.5px; color: var(--ink2); padding: 14px; }

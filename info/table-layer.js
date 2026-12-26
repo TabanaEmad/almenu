@@ -879,16 +879,18 @@
     bindSheet();
   }
 
+  // صفحة المتابعة بقت صفحة مستقلة بتقرأ من الداتابيز بكود الطلب (/track/)
   function trackingUrl(id, tok) {
     try {
-      var u = new URL(location.href);
+      var b = document.documentElement.getAttribute("data-base");
+      if (b == null) b = "";
+      var u = new URL(b.replace(/\/$/, "") + "/track/", location.origin);
       u.searchParams.set("order", id);
-      if (tok) u.searchParams.set("o", tok); else u.searchParams.delete("o");
       // الترابيزة تفضل مع العميل في اللينك — ميفقدهاش لما يرجع للمنيو
       var tn = table;
       if (tn && tableCode(tn)) { u.searchParams.set("t", String(tn)); u.searchParams.set("k", tableCode(tn)); }
       return u.toString();
-    } catch (e) { return "?order=" + id; }
+    } catch (e) { return "track/?order=" + id; }
   }
   // لينك المنيو مع الترابيزة (t + k) — عشان العميل ميفقدش الترابيزة
   function menuUrl(n) {

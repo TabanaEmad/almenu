@@ -3,46 +3,71 @@
 <head>
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://ntfy.hostux.net; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://tgduunwipsiqzkpgiqba.supabase.co; object-src 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>طلبات الترابيزات — لقمة</title>
-<meta name="description" content="لوحة طلبات الترابيزات لمطعم لقمة: الطلبات الواردة من QR كل ترابيزة، مع تأكيد ورفض ومتابعة الحالة.">
+<meta name="robots" content="noindex">
+<title>طلبات لقمة — لوحة المطبخ</title>
+<meta name="description" content="لوحة طلبات مطعم لقمة للموظفين: طلبات الترابيزات والتوصيل والاستلام مع تغيير الحالة.">
 <meta name="theme-color" content="#17110e">
 <link rel="stylesheet" href="./orders.css">
 <link rel="stylesheet" href="../ui.css">
 </head>
 <body>
 
-<header class="hd">
-  <div class="hd__row">
-    <div class="hd__mark">🪑</div>
-    <div class="hd__t">
-      <h1>طلبات الترابيزات</h1>
-      <p>لقمة · <span id="count">0 طلب</span></p>
+<!-- شاشة الدخول: جلسة Supabase حقيقية، مفيش أي كود سري في الصفحة -->
+<section class="login" id="login" hidden>
+  <form class="login__card" id="loginForm" novalidate>
+    <div class="login__mark">🔐</div>
+    <h1>لوحة الطلبات</h1>
+    <p class="login__sub">دخول الموظفين — لقمة</p>
+    <label class="login__f">
+      <span>الإيميل</span>
+      <input id="email" type="email" autocomplete="username" inputmode="email" required>
+    </label>
+    <label class="login__f">
+      <span>الباسورد</span>
+      <input id="pass" type="password" autocomplete="current-password" required>
+    </label>
+    <p class="login__err" id="loginErr" role="alert"></p>
+    <button class="btn btn--main login__btn" id="loginBtn" type="submit">دخول</button>
+    <p class="login__fine">الصفحة دي للموظفين بس. لو مش موظف، اقفل الصفحة.</p>
+  </form>
+</section>
+
+<!-- اللوحة -->
+<div id="board" hidden>
+  <header class="hd">
+    <div class="hd__row">
+      <div class="hd__mark">🪑</div>
+      <div class="hd__t">
+        <h1>طلبات لقمة</h1>
+        <p>لقمة · <span id="count">0 طلب</span> · <span id="who"></span></p>
+      </div>
+      <span class="hd__live"><span class="dot" id="live" data-off="0"></span><span id="liveTxt">متصل</span></span>
+      <button type="button" class="hd__out" id="logout">خروج</button>
     </div>
-    <span class="hd__live"><span class="dot" id="live" data-off="0"></span><span id="liveTxt">متصل</span></span>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab" data-f="all" aria-pressed="true">الكل <b>0</b></button>
+    <button class="tab" data-f="bills" aria-pressed="false">الفواتير</button>
+    <button class="tab" data-f="new" aria-pressed="false">جديد <b>0</b></button>
+    <button class="tab" data-f="cooking" aria-pressed="false">بيتجهّز <b>0</b></button>
+    <button class="tab" data-f="ready" aria-pressed="false">جاهز <b>0</b></button>
+    <button class="tab" data-f="out" aria-pressed="false">خرج للتوصيل <b>0</b></button>
+    <button class="tab" data-f="done" aria-pressed="false">تم <b>0</b></button>
+    <button class="tab" data-f="rejected" aria-pressed="false">مرفوض <b>0</b></button>
+  </nav>
+
+  <main class="list" id="list"></main>
+
+  <div class="foot">
+    <span>التحديث التلقائي كل ٥ ثواني</span>
+    <button type="button" id="refresh">تحديث دلوقتي</button>
   </div>
-</header>
-
-<nav class="tabs">
-  <button class="tab" data-f="all" aria-pressed="true">الكل <b>0</b></button>
-  <button class="tab" data-f="bills" aria-pressed="false">الفواتير</button>
-  <button class="tab" data-f="new" aria-pressed="false">جديد <b>0</b></button>
-  <button class="tab" data-f="cooking" aria-pressed="false">بيتجهّز <b>0</b></button>
-  <button class="tab" data-f="ready" aria-pressed="false">جاهز <b>0</b></button>
-  <button class="tab" data-f="out" aria-pressed="false">خرج للتوصيل <b>0</b></button>
-  <button class="tab" data-f="done" aria-pressed="false">تم <b>0</b></button>
-  <button class="tab" data-f="rejected" aria-pressed="false">مرفوض <b>0</b></button>
-</nav>
-
-<main class="list" id="list"></main>
-
-<div class="foot">
-  <span>التحديث التلقائي كل ٥ ثواني</span>
-  <button type="button" id="refresh">تحديث دلوقتي</button>
-  <button type="button" id="clearAll" class="danger">مسح كل الطلبات</button>
 </div>
 
-<script src="../gate.js" data-scripts="../table-config.js,./app.js,../ui.js"></script>
+<script src="../table-config.js"></script>
+<script src="./app.js"></script>
 </body>
 </html>
