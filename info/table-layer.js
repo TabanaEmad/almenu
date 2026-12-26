@@ -220,18 +220,20 @@
     }
     return out;
   }
+  // مرآة Supabase — بقت هي مسار الطلب نفسه: بترجّع كود الطلب من الداتابيز، أو فشل صريح
   function mirrorOrder(payload) {
+    function fail(reason, detail) { return { ok: false, reason: reason, detail: detail || "" }; }
     try {
-      if (!payload || payload.type !== "order") return;
+      if (!payload || payload.type !== "order") return Promise.resolve(fail("not_order"));
       var md = payload.mode;
-      if (md !== "table" && md !== "delivery" && md !== "pickup") return;
+      if (md !== "table" && md !== "delivery" && md !== "pickup") return Promise.resolve(fail("bad_mode"));
       var S = supaCfg();
-      if (!S || typeof fetch !== "function") return;
+      if (!S || typeof fetch !== "function") return Promise.resolve(fail("no_cfg"));
       var rpc, extra = {};
       if (md === "table") {
         var tn = payload.table;
         var tcode = tn ? tableCode(tn) : null;
-        if (!tn || !tcode) return;
+        if (!tn || !tcode) return Promise.resolve(fail("bad_table"));
         rpc = "place_order";
         extra = { p_table: Number(tn), p_code: String(tcode) };
       } else {
@@ -239,8 +241,8 @@
         var nm = String(cu.name || "").trim();
         var ph = String(cu.phone || "").replace(/\s/g, "");
         var ad = String(cu.address || "").trim();
-        if (nm.length < 2 || !/^0?1[0-9]{9}$/.test(ph)) return;
-        if (md === "delivery" && ad.length < 5) return;
+        if (nm.length < 2 || !/^0?1[0-9]{9}$/.test(ph)) return Promise.resolve(fail("bad_customer"));
+        if (md === "delivery" && ad.length < 5) return Promise.resolve(fail("bad_address"));
         rpc = "place_delivery_order";
         extra = { p_mode: md, p_name: nm, p_phone: ph, p_address: md === "delivery" ? ad : null, p_slot: payload.slot || null, p_code: String(payload.id || "") };
       }
@@ -251,11 +253,10 @@
         if (ch === null) { bad = true; return; }
         items.push({ id: String(ln.id), qty: ln.qty || 1, choices: ch, name: String(ln.name || ""), opt: String(ln.opt || ""), price: Number(ln.price) || 0 });
       });
-      if (bad || !items.length) return;   // سلة قديمة أو اختيار مش معروف → ntfy بس
+      if (bad || !items.length) return Promise.resolve(fail("bad_items"));
       extra.p_items = items;
       extra.p_note = String(payload.note || "").slice(0, 300);
-      var body = JSON.stringify(extra);
-      fetch(String(S.url).replace(/\/+$/, "") + "/rest/v1/rpc/" + rpc, {
+      return fetch(String(S.url).replace(/\/+$/, "") + "/rest/v1/rpc/" + rpc, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -264,14 +265,23 @@
           "Accept-Profile": "almenu",
           "Content-Profile": "almenu"
         },
-        body: body,
-        keepalive: true
+        body: JSON.stringify(extra)
       }).then(function (r) {
-        if (!r.ok) return r.text().then(function (t) { try { console.warn("[supa] mirror " + r.status + " " + String(t).slice(0, 200)); } catch (e) {} });
-        return r.json().then(function (j) { try { console.info("[supa] mirrored", j); } catch (e) {} });
-      }).catch(function (e) { try { console.warn("[supa] mirror net " + (e && e.message)); } catch (x) {} });
+        return r.text().then(function (t) {
+          var j = null;
+          try { j = t ? JSON.parse(t) : null; } catch (e) {}
+          if (!r.ok) {
+            try { console.warn("[supa] order " + r.status + " " + String(t).slice(0, 200)); } catch (x) {}
+            return fail("http_" + r.status, String(t).slice(0, 160));
+          }
+          var row = Array.isArray(j) ? j[0] : j;
+          if (!row || !row.code) return fail("no_row");
+          try { console.info("[supa] order " + row.code + " " + row.total); } catch (x) {}
+          return { ok: true, id: row.id || null, code: String(row.code), total: row.total };
+        });
+      }).catch(function (e) { return fail("net", (e && e.message) || ""); });
     } catch (e) {
-      try { console.warn("[supa] mirror skip " + (e && e.message)); } catch (x) {}
+      return Promise.resolve(fail("exception", (e && e.message) || ""));
     }
   }
 
@@ -298,20 +308,6 @@
   }
   function fetchEvents() {
     return fetchEventsR().then(function (r) { return r.events; });
-  }
-  function sendOrderEvent(payload) {
-    return publish(payload).then(function (ok) {
-      if (ok) return true;
-      return new Promise(function (r) { setTimeout(r, 600); }).then(function () { return publish(payload); });
-    });
-  }
-  function confirmOrder(id, tries) {
-    tries = tries || 0;
-    return fetchEvents().then(function (evs) {
-      if (evs.some(function (e) { return e.type === "order" && e.id === id; })) return true;
-      if (tries >= 2) return false;
-      return new Promise(function (r) { setTimeout(r, 900); }).then(function () { return confirmOrder(id, tries + 1); });
-    });
   }
   // معرّف عشوائي بحت (مش فيه وقت) — صعب يتخمّن
   function newOrderId() {
@@ -829,15 +825,17 @@
       '<div class="tbl-done"><div class="tbl-wait"><span class="tbl-spin"></span></div>' +
       "<h2>بنبعت طلبك للمطبخ…</h2><p class=\"tbl-done__note\">ثانية واحدة.</p></div>";
 
-    sendOrderEvent(payload).then(function () { return confirmOrder(payload.id); }).then(function (ok) {
+    // الطلب بيتسجل في الداتابيز، وكودها هو كود الطلب اللي العميل يشوفه ويتابعه
+    mirrorOrder(payload).then(function (res) {
       inFlight = false;
-      if (!ok) { showSendError(payload); return; }
+      if (!res || !res.ok) { showSendError(payload); return; }
+      if (res.code) payload.id = res.code;
+      if (res.total != null) payload.total = res.total;
       clearPending();
       recordHistory(payload);
       setCart([]);
       ssSet(K_ORDER, { id: payload.id, tok: payload.tok || "", table: payload.table, mode: payload.mode, status: "new", at: Date.now(), etaAt: payload.etaAt });
       showTracker(payload);
-      startPolling();
       showSent(payload);
       // رجوع لصفحة متابعة نضيفة: بيصفّر سلة التطبيق من الذاكرة كمان
       setTimeout(function () { location.replace(trackingUrl(payload.id, payload.tok)); }, 900);
@@ -1690,7 +1688,6 @@
       text: orderText(kind, cart, null, v.note, { slot: slot })
     };
     try { v.dlg.close(); } catch (e) {}
-    mirrorOrder(payload);   // مرآة Supabase للتوصيل/الاستلام — مش بتوقف الطلب لو فشلت
     openSheet();
     var card = $(".tbl-sheet__card", sheet);
     if (card) card.innerHTML =
@@ -1707,17 +1704,19 @@
       return true;
     }).then(function (blocked) {
       if (blocked) return;
-      return sendOrderEvent(payload).then(function () { return confirmOrder(id); }).then(function (ok) {
-      inFlight = false;
-      if (!ok) { showSendError(payload); return; }
-      clearPending();
-      recordHistory(payload, v.address);
-      setCart([]);
-      ssSet(K_ORDER, { id: id, tok: tok, mode: kind, status: "new", at: Date.now(), etaAt: payload.etaAt });
-      showTracker(payload);
-      startPolling();
-      showSent(payload);
-      setTimeout(function () { location.replace(trackingUrl(id, tok)); }, 900);
+      // الطلب بيتسجل في الداتابيز، وكودها هو كود الطلب
+      return mirrorOrder(payload).then(function (res) {
+        inFlight = false;
+        if (!res || !res.ok) { showSendError(payload); return; }
+        if (res.code) payload.id = res.code;
+        if (res.total != null) payload.total = res.total;
+        clearPending();
+        recordHistory(payload, v.address);
+        setCart([]);
+        ssSet(K_ORDER, { id: payload.id, tok: tok, mode: kind, status: "new", at: Date.now(), etaAt: payload.etaAt });
+        showTracker(payload);
+        showSent(payload);
+        setTimeout(function () { location.replace(trackingUrl(payload.id, tok)); }, 900);
       });
     });
     return true;
