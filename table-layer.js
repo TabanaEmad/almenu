@@ -249,7 +249,7 @@
         if (!ln || !ln.id) { bad = true; return; }
         var ch = choicesFor(ln.id, ln.opt);
         if (ch === null) { bad = true; return; }
-        items.push({ id: String(ln.id), qty: ln.qty || 1, choices: ch });
+        items.push({ id: String(ln.id), qty: ln.qty || 1, choices: ch, name: String(ln.name || ""), opt: String(ln.opt || ""), price: Number(ln.price) || 0 });
       });
       if (bad || !items.length) return;   // سلة قديمة أو اختيار مش معروف → ntfy بس
       extra.p_items = items;
