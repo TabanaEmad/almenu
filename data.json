@@ -93,7 +93,7 @@
         "veg"
       ],
       "featured": true,
-      "photo": "foul-2AETKUXT.jpg"
+      "photo": "foul-2AETKUXT.webp"
     },
     {
       "id": "taameya",
@@ -107,7 +107,7 @@
         "popular"
       ],
       "featured": true,
-      "photo": "taameya-ZCCAHWU3.jpg"
+      "photo": "taameya-ZCCAHWU3.webp"
     },
     {
       "id": "shakshouka",
@@ -132,7 +132,7 @@
           }
         ]
       },
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "pastirma-eggs",
@@ -141,7 +141,7 @@
       "latin": "Eggs with Pastirma",
       "desc": "بيض مخفوق بالبسطرمة الإسكندراني والزبدة، طبق يفطر قلبك.",
       "price": 85,
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "feteer",
@@ -171,7 +171,7 @@
           }
         ]
       },
-      "photo": "feteer-PRSWM2MK.jpg"
+      "photo": "feteer-PRSWM2MK.webp"
     },
     {
       "id": "baba-ghanoush",
@@ -183,7 +183,7 @@
       "tags": [
         "veg"
       ],
-      "photo": "baba-ghanoush-UWNSXRP2.jpg"
+      "photo": "baba-ghanoush-UWNSXRP2.webp"
     },
     {
       "id": "tahina",
@@ -195,7 +195,7 @@
       "tags": [
         "veg"
       ],
-      "photo": "tahina-DUEVZDHQ.jpg"
+      "photo": "tahina-DUEVZDHQ.webp"
     },
     {
       "id": "baladi-salad",
@@ -207,7 +207,7 @@
       "tags": [
         "veg"
       ],
-      "photo": "baladi-salad-WMU3OXOW.jpg"
+      "photo": "baladi-salad-WMU3OXOW.webp"
     },
     {
       "id": "vine-leaves",
@@ -219,7 +219,7 @@
       "tags": [
         "veg"
       ],
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "mahshi-cabbage",
@@ -231,7 +231,7 @@
       "tags": [
         "veg"
       ],
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "moussaka",
@@ -243,7 +243,7 @@
       "tags": [
         "veg"
       ],
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "shawarma-beef",
@@ -256,7 +256,7 @@
         "popular"
       ],
       "featured": true,
-      "photo": "shawarma-beef-DMBRKFMY.jpg"
+      "photo": "shawarma-beef-DMBRKFMY.webp"
     },
     {
       "id": "shawarma-chicken",
@@ -268,7 +268,7 @@
       "tags": [
         "popular"
       ],
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "hawawshi",
@@ -280,7 +280,7 @@
       "tags": [
         "spicy"
       ],
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "liver-alex",
@@ -292,7 +292,7 @@
       "tags": [
         "spicy"
       ],
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "sausage",
@@ -301,7 +301,7 @@
       "latin": "Sausage",
       "desc": "سجق بلدي متسبّك بالطماطم والفلفل، في عيش فينو.",
       "price": 80,
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "falafel-sandwich",
@@ -313,7 +313,7 @@
       "tags": [
         "veg"
       ],
-      "photo": "falafel-sandwich-YO2QB5TD.jpg"
+      "photo": "falafel-sandwich-YO2QB5TD.webp"
     },
     {
       "id": "mixed-grill",
@@ -342,7 +342,7 @@
           }
         ]
       },
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "kebab",
@@ -369,7 +369,7 @@
         ]
       },
       "featured": true,
-      "photo": "kebab-M7VZQQML.jpg"
+      "photo": "kebab-M7VZQQML.webp"
     },
     {
       "id": "kofta",
@@ -395,7 +395,7 @@
           }
         ]
       },
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "shish-tawook",
@@ -421,7 +421,7 @@
           }
         ]
       },
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "lamb-ribs",
@@ -447,7 +447,7 @@
           }
         ]
       },
-      "photo": "lamb-ribs-EZ526V3N.jpg"
+      "photo": "lamb-ribs-EZ526V3N.webp"
     },
     {
       "id": "stuffed-pigeon",
@@ -456,7 +456,7 @@
       "latin": "Stuffed Pigeon",
       "desc": "حمام بلدي محشي رز بالفريك، محمّر في الفرن.",
       "price": 240,
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "koshary",
@@ -486,7 +486,7 @@
           }
         ]
       },
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "molokhia",
@@ -498,7 +498,7 @@
       "tags": [
         "popular"
       ],
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "bamia",
@@ -507,7 +507,7 @@
       "latin": "Okra with Beef",
       "desc": "بامية صغيرة مطبوخة بصلصة الطماطم واللحمة الضاني.",
       "price": 180,
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "fattah",
@@ -516,7 +516,7 @@
       "latin": "Fattah",
       "desc": "رز وعيش محمّص وسمنة بلدي وخل وتوم، وفوقهم لحمة مسلوقة.",
       "price": 190,
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "rice-mammar",
@@ -528,7 +528,7 @@
       "tags": [
         "veg"
       ],
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "chicken-pan",
@@ -537,7 +537,7 @@
       "latin": "Roast Chicken",
       "desc": "نص فرخة بلدي متبّلة ومشوية في الفرن مع بطاطس.",
       "price": 210,
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "spanish-latte",
@@ -562,7 +562,7 @@
           }
         ]
       },
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "turkish-coffee",
@@ -588,7 +588,7 @@
           }
         ]
       },
-      "photo": "turkish-coffee-BVY5NT4F.jpg"
+      "photo": "turkish-coffee-BVY5NT4F.webp"
     },
     {
       "id": "cappuccino",
@@ -598,7 +598,7 @@
       "desc": "إسبريسو ولبن مبخّر برغوة كتيفة.",
       "price": 80,
       "featured": true,
-      "photo": "cappuccino-KQ7HP3HR.jpg"
+      "photo": "cappuccino-KQ7HP3HR.webp"
     },
     {
       "id": "iced-latte",
@@ -610,7 +610,7 @@
       "tags": [
         "new"
       ],
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "mint-tea",
@@ -622,7 +622,7 @@
       "tags": [
         "veg"
       ],
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "mango-juice",
@@ -634,7 +634,7 @@
       "tags": [
         "veg"
       ],
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "lemon-mint",
@@ -646,7 +646,7 @@
       "tags": [
         "veg"
       ],
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "om-ali",
@@ -659,7 +659,7 @@
         "popular",
         "veg"
       ],
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "rice-pudding",
@@ -671,7 +671,7 @@
       "tags": [
         "veg"
       ],
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "kunafa",
@@ -684,7 +684,7 @@
         "veg"
       ],
       "featured": true,
-      "photo": "kunafa-Y3M2TR3G.jpg"
+      "photo": "kunafa-Y3M2TR3G.webp"
     },
     {
       "id": "brownie",
@@ -696,7 +696,7 @@
       "tags": [
         "new"
       ],
-      "photo": "img/placeholder.jpg"
+      "photo": "img/placeholder.webp"
     },
     {
       "id": "basbousa",
@@ -708,7 +708,7 @@
       "tags": [
         "veg"
       ],
-      "photo": "basbousa-GIZSIVUL.jpg"
+      "photo": "basbousa-GIZSIVUL.webp"
     },
     {
       "id": "nmy071vsl",
@@ -765,7 +765,7 @@
         }
       ],
       "latin": "Lokma",
-      "photo": "img/nmy071vsl-my0728vh.jpg"
+      "photo": "img/nmy071vsl-my0728vh.webp"
     }
   ]
 }
