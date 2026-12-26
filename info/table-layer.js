@@ -10,8 +10,8 @@
   var CFG = {
     tables: T.tables || 12,
     phone: T.phone || "201093960624",
-    bus: T.bus || "https://ntfy.hostux.net/tablia-tbl-4k7q2m9x",
-    busTest: T.busTest || "https://ntfy.hostux.net/tablia-test-only-7k2",
+    bus: T.bus || "",          // القناة اتشالت من الإعدادات — الطلبات بقت على الداتابيز
+    busTest: T.busTest || "",
     cartKey: T.cartKey || "almenu.preview.cart",
     codes: T.codes || null,
     brand: T.brand || "لقمة",
@@ -184,6 +184,7 @@
 
   /* ---------- قناة المطبخ ---------- */
   function publish(payload) {
+    if (!CFG.bus) return Promise.resolve(false);   // مفيش قناة — الطلبات على الداتابيز
     var body = JSON.stringify(payload);
     return fetch(CFG.bus, { method: "POST", body: body, keepalive: true, mode: "cors" })
       .then(function (r) { return r.ok; })
@@ -235,7 +236,8 @@
         var tcode = tn ? tableCode(tn) : null;
         if (!tn || !tcode) return Promise.resolve(fail("bad_table"));
         rpc = "place_order";
-        extra = { p_table: Number(tn), p_code: String(tcode) };
+        // نفس السلة = نفس client_ref → الداتابيز بترجّع نفس الطلب لو اتبعت مرتين
+        extra = { p_table: Number(tn), p_code: String(tcode), p_client_ref: String(payload.id || "") };
       } else {
         var cu = payload.customer || {};
         var nm = String(cu.name || "").trim();
@@ -299,6 +301,7 @@
   }
   // نفس القراءة بس بتقولنا الشبكة واقفة ولا لأ (ok=false)
   function fetchEventsR() {
+    if (!CFG.bus) return Promise.resolve({ ok: false, events: [] });
     return fetch(CFG.bus + "/json?poll=1&since=12h", { mode: "cors", cache: "no-store" })
       .then(function (r) {
         if (!r.ok) return { ok: false, events: [] };

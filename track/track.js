@@ -1,4 +1,4 @@
-/* متابعة الطلب للعميل — الحالة بتيجي من الداتابيز عن طريق get_order_status بكود الطلب */
+/* متابعة الطلب للعميل — الحالة والتعديل وقفل الفاتورة كلهم من الداتابيز بكود الترابيزة */
 (function () {
   "use strict";
 
@@ -20,6 +20,10 @@
 
   var code = "";
   var timer = null;
+  var current = null;
+  var draft = null;       // نسخة الأصناف وقت التعديل
+  var busy = false;
+  var msg = "";
 
   function $(s) { return document.querySelector(s); }
   function esc(s) {
@@ -29,17 +33,16 @@
   }
   function num(v) { var n = Number(v); return isFinite(n) ? Math.round(n * 100) / 100 : 0; }
   function params() { try { return new URL(location.href).searchParams; } catch (e) { return { get: function () { return null; } }; } }
+  function tableNo() { var t = Number(params().get("t")); return isFinite(t) && t > 0 ? t : null; }
+  function tableKey() { return String(params().get("k") || ""); }
+  function canAct() { return !!tableNo() && /^[A-Za-z0-9]{4,12}$/.test(tableKey()); }
   function base() {
     var b = document.documentElement.getAttribute("data-base");
-    if (b == null) {
-      b = location.pathname.replace(/\/track\/?(index\.html?)?$/i, "").replace(/\/+$/, "");
-    }
+    if (b == null) b = location.pathname.replace(/\/track\/?(index\.html?)?$/i, "").replace(/\/+$/, "");
     return b.replace(/\/$/, "");
   }
   function menuUrl() {
-    var p = params();
-    var u = base() + "/";
-    var t = p.get("t"), k = p.get("k");
+    var p = params(), u = base() + "/", t = p.get("t"), k = p.get("k");
     if (t && k) u += "?t=" + encodeURIComponent(t) + "&k=" + encodeURIComponent(k);
     return u;
   }
@@ -59,8 +62,8 @@
     if (t) t.textContent = ok ? "متصل" : "بنحاول نوصّل…";
   }
 
-  function fetchStatus(c) {
-    return fetch(BASE + "/rest/v1/rpc/get_order_status", {
+  function rpc(fn, body) {
+    return fetch(BASE + "/rest/v1/rpc/" + fn, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -68,16 +71,23 @@
         "Authorization": "Bearer " + KEY,
         "Content-Profile": "almenu"
       },
-      body: JSON.stringify({ p_code: c })
+      body: JSON.stringify(body)
     }).then(function (r) {
       return r.text().then(function (t) {
         var j = null;
         try { j = t ? JSON.parse(t) : null; } catch (e) {}
-        if (!r.ok) throw new Error("HTTP " + r.status + " " + String(t || "").slice(0, 140));
-        return Array.isArray(j) ? j[0] || null : (j || null);
+        if (!r.ok) {
+          var m = (j && (j.message || j.error)) || ("HTTP " + r.status);
+          var err = new Error(m);
+          err.code = m;
+          throw err;
+        }
+        return j;
       });
     });
   }
+
+  function fetchStatus(c) { return rpc("get_order_status", { p_code: c }).then(function (j) { return Array.isArray(j) ? j[0] || null : (j || null); }); }
 
   function itemsHtml(items) {
     return (Array.isArray(items) ? items : []).map(function (it) {
@@ -87,6 +97,27 @@
         (it.opt ? '<em class="tp-li__o">' + esc(it.opt) + "</em>" : "") + "</span>" +
         (unit ? "<em>" + num(unit * num(it.qty || 1)) + " ج.م</em>" : "") + "</div>";
     }).join("") || '<div class="tp-li"><span class="tp-li__n">تفاصيل الأصناف مش متاحة.</span></div>';
+  }
+
+  function draftHtml() {
+    var total = 0;
+    var rows = draft.map(function (it, i) {
+      total += num(it.price) * num(it.qty || 1);
+      return '<div class="tp-edit__row">' +
+        '<span class="tp-edit__n">' + esc(it.name || it.id) +
+        (it.opt ? '<em class="tp-li__o">' + esc(it.opt) + "</em>" : "") + "</span>" +
+        '<span class="tp-edit__q">' +
+        '<button type="button" class="tp-q" data-dec="' + i + '" aria-label="أقل">−</button>' +
+        '<b>' + num(it.qty || 1) + "</b>" +
+        '<button type="button" class="tp-q" data-inc="' + i + '" aria-label="أكتر">+</button>' +
+        "</span></div>";
+    }).join("");
+    return '<div class="tp-edit">' + rows +
+      '<div class="tp-sum tp-sum--total"><span>الإجمالي بعد التعديل</span><b>' + num(total) + " ج.م</b></div>" +
+      '<p class="tp-edit__hint">السعر النهائي بيتحسب في المطبخ من المنيو.</p>' +
+      '<button type="button" class="tp-btn tp-btn--go" id="saveEdit">احفظ التعديل</button>' +
+      '<button type="button" class="tp-btn tp-btn--ghost" id="cancelEdit">إلغاء</button>' +
+      "</div>";
   }
 
   function stepsHtml(status) {
@@ -114,23 +145,45 @@
         '<a class="tp-btn" href="' + esc(menuUrl()) + '">ارجع للمنيو</a></div>';
       return;
     }
+    current = o;
     var st = STATUS[o.status] || STATUS.new;
     var total = num(o.total);
     var fee = num(o.fee);
     var sub = total - fee;
+    var editable = o.status === "new" && canAct();
+    var closable = o.mode === "table" && canAct() && o.status !== "done" && o.status !== "rejected";
+
+    var actions = "";
+    if (draft) {
+      actions = draftHtml();
+    } else {
+      if (editable) actions += '<button type="button" class="tp-btn tp-btn--ghost" id="startEdit">عدّل الطلب</button>';
+      if (closable) actions += '<button type="button" class="tp-btn tp-btn--ask" id="closeBill">خلصت — اقفل الفاتورة</button>';
+      actions += '<a class="tp-btn tp-btn--go" href="' + esc(menuUrl()) + '">أضف طلب تاني</a>' +
+        '<a class="tp-btn tp-btn--ghost" href="' + esc(menuUrl()) + '">ارجع للمنيو</a>';
+    }
+
     v.innerHTML = '<div class="tp-card">' +
       '<div class="tp-top"><div><h1>طلبك ' + esc(o.code) + "</h1>" +
       '<p class="tp-sub">' + esc(where(o)) + " · " + esc(timeStr(o.created_at)) + "</p></div>" +
       '<span class="tp-pill" data-s="' + esc(o.status) + '">' + esc(st.t) + "</span></div>" +
       stepsHtml(o.status) +
       '<p class="tp-note">' + esc(st.d) + "</p>" +
-      '<div class="tp-items">' + itemsHtml(o.items) + "</div>" +
-      '<div class="tp-sum"><span>الأصناف</span><b>' + num(sub) + " ج.م</b></div>" +
-      (fee ? '<div class="tp-sum"><span>التوصيل</span><b>' + num(fee) + " ج.م</b></div>" : "") +
-      '<div class="tp-sum tp-sum--total"><span>الإجمالي</span><b>' + num(total) + " ج.م</b></div>" +
-      '<a class="tp-btn tp-btn--go" href="' + esc(menuUrl()) + '">أضف طلب تاني</a>' +
-      '<a class="tp-btn tp-btn--ghost" href="' + esc(menuUrl()) + '">ارجع للمنيو</a>' +
-      "</div>";
+      (msg ? '<p class="tp-msg" id="tpMsg">' + esc(msg) + "</p>" : "") +
+      (draft ? "" : '<div class="tp-items">' + itemsHtml(o.items) + "</div>" +
+        '<div class="tp-sum"><span>الأصناف</span><b>' + num(sub) + " ج.م</b></div>" +
+        (fee ? '<div class="tp-sum"><span>التوصيل</span><b>' + num(fee) + " ج.م</b></div>" : "") +
+        '<div class="tp-sum tp-sum--total"><span>الإجمالي</span><b>' + num(total) + " ج.م</b></div>") +
+      actions + "</div>";
+  }
+
+  function fail(e) {
+    var m = String((e && (e.code || e.message)) || e);
+    if (m === "NOT_EDITABLE") return "المطبخ بدأ التحضير — مفيش تعديل بعد كده. كلّم الكاشير.";
+    if (m === "BAD_CODE") return "كود الترابيزة مش مظبوط — افتح لينك المتابعة من المنيو تاني.";
+    if (m === "ORDER_NOT_FOUND") return "الطلب مش موجود على الترابيزة دي.";
+    if (m === "BAD_ITEMS" || m === "BAD_QTY" || m === "BAD_ITEM" || m === "BAD_CHOICE") return "فيه صنف مش مظبوط في التعديل. جرّب تاني.";
+    return "مش قادرين نكمّل دلوقتي: " + m;
   }
 
   function load(silent) {
@@ -138,11 +191,9 @@
     return fetchStatus(code).then(function (o) {
       setLive(true);
       render(o);
-    }).catch(function (e) {
+    }).catch(function () {
       setLive(false);
-      if (!silent) {
-        var v = $("#view");
-        if (v && !v.hidden) return;
+      if (!silent && !current) {
         var err = $("#askErr");
         if (err) err.textContent = "مش قادرين نجيب حالة الطلب دلوقتي. جرّب تاني.";
       }
@@ -155,8 +206,61 @@
     if (v) v.hidden = true;
     load(false);
     if (timer) clearInterval(timer);
-    timer = setInterval(function () { if (document.visibilityState !== "hidden") load(true); }, POLL_MS);
+    timer = setInterval(function () {
+      if (document.visibilityState !== "hidden" && !draft) load(true);
+    }, POLL_MS);
   }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+
+    if (t.closest("#startEdit")) {
+      draft = (current && Array.isArray(current.items) ? current.items : []).map(function (it) {
+        var c = {};
+        Object.keys(it).forEach(function (k) { c[k] = it[k]; });
+        c.qty = num(it.qty || 1);
+        return c;
+      });
+      msg = "";
+      render(current);
+      return;
+    }
+    if (t.closest("#cancelEdit")) { draft = null; msg = ""; render(current); return; }
+    if (t.closest("[data-inc]")) {
+      var i = Number(t.closest("[data-inc]").getAttribute("data-inc"));
+      if (draft[i] && draft[i].qty < 20) draft[i].qty += 1;
+      render(current); return;
+    }
+    if (t.closest("[data-dec]")) {
+      var j = Number(t.closest("[data-dec]").getAttribute("data-dec"));
+      if (draft[j] && draft[j].qty > 1) draft[j].qty -= 1;
+      render(current); return;
+    }
+    if (t.closest("#saveEdit")) {
+      if (busy || !draft) return;
+      busy = true;
+      var payload = draft.map(function (it) {
+        return { id: it.id, qty: it.qty, choices: it.choices || [], name: it.name || "", opt: it.opt || "", price: num(it.price) };
+      });
+      rpc("edit_order", { p_order_code: code, p_table: tableNo(), p_items: payload }).then(function () {
+        busy = false; draft = null; msg = "التعديل وصل المطبخ ✅";
+        return load(true);
+      }).catch(function (err) { busy = false; msg = fail(err); render(current); });
+      return;
+    }
+    if (t.closest("#closeBill")) {
+      if (busy) return;
+      if (!window.confirm("تقفل الفاتورة؟ هتتقفل كل طلبات الترابيزة المفتوحة.")) return;
+      busy = true;
+      rpc("close_table_orders", { p_table: tableNo(), p_code: tableKey() }).then(function (n) {
+        busy = false;
+        msg = "الفاتورة اتقفلت" + (Number(n) ? " (" + Number(n) + " طلب)" : "") + " ✅ بالهنا والشفا.";
+        return load(true);
+      }).catch(function (err) { busy = false; msg = fail(err); render(current); });
+      return;
+    }
+  });
 
   var f = $("#askForm");
   if (f) f.addEventListener("submit", function (e) {

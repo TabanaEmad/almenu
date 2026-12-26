@@ -206,3 +206,12 @@ details pre {
   font-weight: 700; cursor: pointer; margin-inline-start: 8px;
 }
 .hd__out:hover { background: rgba(255,253,248,0.12); }
+
+/* تصفية بالتاريخ */
+.range { display: flex; gap: 8px; padding: 10px 16px 0; }
+.range__b {
+  border: 1px solid var(--line); background: var(--white); color: var(--ink2);
+  border-radius: 10px; padding: 0 12px; min-height: 34px; font: inherit; font-size: 12.5px;
+  font-weight: 700; cursor: pointer;
+}
+.range__b[aria-pressed="true"] { background: var(--brick); border-color: var(--brick); color: var(--white); }

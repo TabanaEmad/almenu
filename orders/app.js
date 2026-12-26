@@ -14,6 +14,7 @@
   var sess = null;
   var orders = [];
   var filter = "all";
+  var range = "today";
   var lastOk = null;
   var audioCtx = null;
   var known = null;
@@ -308,11 +309,27 @@
       "</article>";
   }
 
+  // يوم القاهرة بصيغة YYYY-MM-DD — التصفية بالتاريخ اللي المطبخ شايفه
+  function cairoDay(ts) {
+    try {
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ts));
+    } catch (e) {
+      var d = new Date(ts);
+      return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+    }
+  }
+  function inRange(ts) {
+    if (range === "all") return true;
+    if (range === "7") return ts >= Date.now() - 7 * 86400000;
+    return cairoDay(ts) === cairoDay(Date.now());
+  }
+
   function render() {
     if (!sess) return;
     var list = $("#list");
     if (!list) return;
-    var all = orders.slice().sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+    var all = orders.filter(function (o) { return inRange(o.ts); })
+      .sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
     var counts = { all: all.length, new: 0, cooking: 0, ready: 0, out: 0, done: 0, rejected: 0 };
     all.forEach(function (o) { counts[o.status] = (counts[o.status] || 0) + 1; });
     $$(".tab").forEach(function (t) {
@@ -367,6 +384,14 @@
     setStatus(uuid, st).then(loadOrders).catch(function (err) {
       window.alert("الحالة ما اتغيرتش: " + (err && err.message ? err.message : err));
       loadOrders();
+    });
+  });
+
+  $$(".range__b").forEach(function (b) {
+    b.addEventListener("click", function () {
+      range = b.getAttribute("data-d");
+      $$(".range__b").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      render();
     });
   });
 
