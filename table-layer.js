@@ -192,6 +192,71 @@
         catch (e) { return false; }
       });
   }
+  /* ---------- مرآة Supabase (ntfy هو المسار الأساسي — أي خطأ هنا ميتوقفش الطلب) ---------- */
+  function supaCfg() {
+    var S = (window.TBL && window.TBL.supa) || {};
+    if (!S.url || !S.key) return null;
+    return S;
+  }
+  function choicesFor(itemId, optStr) {
+    if (!optStr) return [];
+    var it = null, all = menuItems();
+    for (var i = 0; i < all.length; i++) if (all[i].id === itemId) { it = all[i]; break; }
+    if (!it) return null;
+    var gs = itemGroups(it);
+    var parts = String(optStr).split(" \u00b7 ").map(function (s) { return s.trim(); }).filter(Boolean);
+    var out = [];
+    for (var p = 0; p < parts.length; p++) {
+      var names = parts[p].split(" + ").map(function (s) { return s.trim(); }).filter(Boolean);
+      var g = null;
+      for (var j = 0; j < gs.length; j++) {
+        var all_ok = names.length > 0 && names.every(function (n) {
+          return gs[j].choices.some(function (c) { return String(c.name).trim() === n; });
+        });
+        if (all_ok) { g = gs[j]; break; }
+      }
+      if (!g) return null;
+      for (var k = 0; k < names.length; k++) out.push({ group: g.label, name: names[k] });
+    }
+    return out;
+  }
+  function mirrorOrder(payload) {
+    try {
+      if (!payload || payload.type !== "order" || payload.mode !== "table") return;
+      var S = supaCfg();
+      if (!S || typeof fetch !== "function") return;
+      var tn = payload.table;
+      var code = tn ? tableCode(tn) : null;
+      if (!tn || !code) return;
+      var items = [], bad = false;
+      (payload.items || []).forEach(function (ln) {
+        if (!ln || !ln.id) { bad = true; return; }
+        var ch = choicesFor(ln.id, ln.opt);
+        if (ch === null) { bad = true; return; }
+        items.push({ id: String(ln.id), qty: ln.qty || 1, choices: ch });
+      });
+      if (bad || !items.length) return;   // سلة قديمة أو اختيار مش معروف → ntfy بس
+      var body = JSON.stringify({ p_table: Number(tn), p_code: String(code), p_items: items, p_note: String(payload.note || "").slice(0, 300) });
+      fetch(String(S.url).replace(/\/+$/, "") + "/rest/v1/rpc/place_order", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": S.key,
+          "Authorization": "Bearer " + S.key,
+          "Accept-Profile": "almenu",
+          "Content-Profile": "almenu"
+        },
+        body: body,
+        keepalive: true
+      }).then(function (r) {
+        if (!r.ok) return r.text().then(function (t) { try { console.warn("[supa] mirror " + r.status + " " + String(t).slice(0, 200)); } catch (e) {} });
+        return r.json().then(function (j) { try { console.info("[supa] mirrored", j); } catch (e) {} });
+      }).catch(function (e) { try { console.warn("[supa] mirror net " + (e && e.message)); } catch (x) {} });
+    } catch (e) {
+      try { console.warn("[supa] mirror skip " + (e && e.message)); } catch (x) {}
+    }
+  }
+
   function parseEvents(txt) {
     var out = [];
     (txt || "").split("\n").forEach(function (line) {
@@ -714,12 +779,13 @@
     var payload = {
       v: 1, type: "order", mode: kind, id: id, tok: tok, table: kind === "table" ? table : null,
       ts: Date.now(), status: "new", billId: billId(),
-      items: cart.map(function (it) { return { qty: it.qty || 1, name: it.name, opt: it.option || it.opt || "", price: (it.unit || 0) * (it.qty || 1) }; }),
+      items: cart.map(function (it) { return { id: it.id || "", qty: it.qty || 1, name: it.name, opt: it.option || it.opt || "", price: (it.unit || 0) * (it.qty || 1) }; }),
       total: cartTotal(cart), note: note, slot: slot,
       customer: kind === "pickup" ? { name: pickupName, phone: pickupPhone } : null,
       etaAt: slot ? Date.now() + slot * 60000 : null,
       text: orderText(kind, cart, table, note, { slot: slot })
     };
+    mirrorOrder(payload);   // مرآة Supabase — مش بتوقف الطلب لو فشلت
     submitOrder(payload);
   }
 
