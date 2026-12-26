@@ -5,7 +5,7 @@ create table if not exists almenu.settings (
   value      int  not null,
   updated_at timestamptz not null default now()
 );
-insert into almenu.settings (key, value) values ('delivery_fee', 0) on conflict (key) do nothing;
+insert into almenu.settings (key, value) values ('delivery_fee', 15) on conflict (key) do nothing;
 alter table almenu.settings enable row level security;
 grant select on almenu.settings to anon, authenticated;
 drop policy if exists settings_read on almenu.settings;
