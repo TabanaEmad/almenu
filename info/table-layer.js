@@ -222,12 +222,28 @@
   }
   function mirrorOrder(payload) {
     try {
-      if (!payload || payload.type !== "order" || payload.mode !== "table") return;
+      if (!payload || payload.type !== "order") return;
+      var md = payload.mode;
+      if (md !== "table" && md !== "delivery" && md !== "pickup") return;
       var S = supaCfg();
       if (!S || typeof fetch !== "function") return;
-      var tn = payload.table;
-      var code = tn ? tableCode(tn) : null;
-      if (!tn || !code) return;
+      var rpc, extra = {};
+      if (md === "table") {
+        var tn = payload.table;
+        var tcode = tn ? tableCode(tn) : null;
+        if (!tn || !tcode) return;
+        rpc = "place_order";
+        extra = { p_table: Number(tn), p_code: String(tcode) };
+      } else {
+        var cu = payload.customer || {};
+        var nm = String(cu.name || "").trim();
+        var ph = String(cu.phone || "").replace(/\s/g, "");
+        var ad = String(cu.address || "").trim();
+        if (nm.length < 2 || !/^0?1[0-9]{9}$/.test(ph)) return;
+        if (md === "delivery" && ad.length < 5) return;
+        rpc = "place_delivery_order";
+        extra = { p_mode: md, p_name: nm, p_phone: ph, p_address: md === "delivery" ? ad : null, p_slot: payload.slot || null, p_code: String(payload.id || "") };
+      }
       var items = [], bad = false;
       (payload.items || []).forEach(function (ln) {
         if (!ln || !ln.id) { bad = true; return; }
@@ -236,8 +252,10 @@
         items.push({ id: String(ln.id), qty: ln.qty || 1, choices: ch });
       });
       if (bad || !items.length) return;   // سلة قديمة أو اختيار مش معروف → ntfy بس
-      var body = JSON.stringify({ p_table: Number(tn), p_code: String(code), p_items: items, p_note: String(payload.note || "").slice(0, 300) });
-      fetch(String(S.url).replace(/\/+$/, "") + "/rest/v1/rpc/place_order", {
+      extra.p_items = items;
+      extra.p_note = String(payload.note || "").slice(0, 300);
+      var body = JSON.stringify(extra);
+      fetch(String(S.url).replace(/\/+$/, "") + "/rest/v1/rpc/" + rpc, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -1663,13 +1681,14 @@
       customer: kind === "delivery"
         ? { name: v.name, phone: v.phone, address: v.address }
         : { name: v.name, phone: v.phone },
-      items: cart.map(function (it) { return { qty: it.qty || 1, name: it.name, opt: it.option || it.opt || "", price: (it.unit || 0) * (it.qty || 1) }; }),
+      items: cart.map(function (it) { return { id: it.id || "", qty: it.qty || 1, name: it.name, opt: it.option || it.opt || "", price: (it.unit || 0) * (it.qty || 1) }; }),
       fee: fee,
       total: Math.round((itemsT + fee) * 100) / 100,
       note: v.note, slot: slot, etaAt: slot ? Date.now() + slot * 60000 : null,
       text: orderText(kind, cart, null, v.note, { slot: slot })
     };
     try { v.dlg.close(); } catch (e) {}
+    mirrorOrder(payload);   // مرآة Supabase للتوصيل/الاستلام — مش بتوقف الطلب لو فشلت
     openSheet();
     var card = $(".tbl-sheet__card", sheet);
     if (card) card.innerHTML =
