@@ -105,19 +105,65 @@
     showNotice(removed, repriced);
   }
 
-  fetch(p + '/data.json', { cache: 'no-store' })
-    .then(function (r) {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.json();
-    })
-    .then(function (d) {
-      if (!d || !d.sections || !d.sections.length) throw new Error('bad data');
-      window.__MENU_DATA__ = d;
-      try { reconcileCart(d); } catch (e) {}
-      var s = document.createElement('script');
-      s.src = p + '/main.js';
-      s.onerror = fail;
-      document.body.appendChild(s);
-    })
-    .catch(fail);
+  /* كاش المنيو على جهاز الزائر.
+     أول زيارة بتحمّل data.json من الشبكة، والزيارات بعد كده بتفتح من الكاش
+     فورًا (ومش بتعمل طلب شبكة أصلًا لو الكاش لسه طازة)، والطلب في الخلفية
+     بحدّث الكاش للزيارة الجاية. لو الشبكة وقعت، الكاش هو اللي بيفتح المنيو.
+     الأسعار والأسماء بتتحسب تاني على السيرفر وقت الطلب (place_order)،
+     فمنيو قديم على الجهاز مش بيغيّر أي مبلغ اتدفع. */
+  var MENU_CACHE_KEY = 'almenu.menu.cache.v1';
+  var MENU_TTL = 5 * 60 * 1000;
+
+  function readMenuCache() {
+    try {
+      var raw = localStorage.getItem(MENU_CACHE_KEY);
+      if (!raw) return null;
+      var box = JSON.parse(raw);
+      if (!box || !box.at || !box.data || !box.data.sections) return null;
+      return box;
+    } catch (e) { return null; }
+  }
+
+  function saveMenuCache(d) {
+    try { localStorage.setItem(MENU_CACHE_KEY, JSON.stringify({ at: Date.now(), data: d })); } catch (e) {}
+  }
+
+  function start(d) {
+    if (!d || !d.sections || !d.sections.length) return false;
+    window.__MENU_DATA__ = d;
+    try { reconcileCart(d); } catch (e) {}
+    var s = document.createElement('script');
+    s.src = p + '/main.js';
+    s.onerror = fail;
+    document.body.appendChild(s);
+    return true;
+  }
+
+  function loadMenu(cb) {
+    /* cache: 'default' بيخلي المتصفح يستخدم ETag بتاع GitHub Pages
+       ويرجّع 304 بدل ما ينزّل الملف كله كل مرة. */
+    fetch(p + '/data.json', { cache: 'default' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(cb)
+      .catch(function () { cb(null); });
+  }
+
+  var cached = readMenuCache();
+  if (cached && (Date.now() - cached.at) < MENU_TTL) {
+    start(cached.data);
+    /* تحديث هادي في الخلفية: الزيارة الجاية تلاقي الكاش جديد */
+    loadMenu(function (d) { if (d) saveMenuCache(d); });
+  } else {
+    loadMenu(function (d) {
+      if (d && d.sections && d.sections.length) {
+        saveMenuCache(d);
+        start(d);
+      } else if (!(cached && start(cached.data))) {
+        fail();
+      }
+    });
+  }
 })();
