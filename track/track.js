@@ -6,7 +6,8 @@
   var S = T.supa || {};
   var BASE = String(S.url || "").replace(/\/+$/, "");
   var KEY = String(S.key || "");
-  var POLL_MS = 10000;
+  var POLL_MS = 30000;        // كان ١٠ ثواني — الطلب بياخد دقايق مش ثواني
+  var POLL_MAX_MS = 60000;    // أقصى تباعد لو الشبكة أو الداتابيز وقعت
 
   var STATUS = {
     new: { t: "المطبخ استلم طلبك", d: "الطلب وصل واتسجل عندنا." },
@@ -20,6 +21,7 @@
 
   var code = "";
   var timer = null;
+  var pollDelay = 0;
   var current = null;
   var draft = null;       // نسخة الأصناف وقت التعديل
   var busy = false;
@@ -187,29 +189,76 @@
   }
 
   function load(silent) {
-    if (!code) return Promise.resolve();
+    if (!code) return Promise.resolve(true);
     return fetchStatus(code).then(function (o) {
       setLive(true);
+      if (o) saveCache(code, o);
       render(o);
+      return true;
     }).catch(function () {
       setLive(false);
       if (!silent && !current) {
         var err = $("#askErr");
         if (err) err.textContent = "مش قادرين نجيب حالة الطلب دلوقتي. جرّب تاني.";
       }
+      return false;
     });
+  }
+
+  /* ---------- النداء الدوري ----------
+     كل ٣٠ ثانية بدل ١٠، ولو الطلب فشل بيبعد تدريجي (٤٠، ٥٠… لحد ٦٠ ثانية)
+     عشان ما نغرقش الداتابيز بمحاولات فاشلة، وأول ما التاب يرجع ظاهر
+     بنجيب الحالة على طول. التاب المخفي مش بيبعت أي طلب. */
+  function stopPoll() { if (timer) { clearTimeout(timer); clearInterval(timer); timer = null; } }
+
+  function schedulePoll() {
+    stopPoll();
+    timer = setTimeout(function () {
+      if (!code) return;
+      if (document.visibilityState === "hidden") { schedulePoll(); return; }
+      if (draft) { schedulePoll(); return; }
+      load(true).then(function (ok) {
+        pollDelay = ok ? POLL_MS : Math.min(Math.max(pollDelay, POLL_MS) + 10000, POLL_MAX_MS);
+        schedulePoll();
+      });
+    }, pollDelay || POLL_MS);
+  }
+
+  /* آخر حالة شافها العميل بتتحفظ على جهازه — بتتعرض فورًا في الزيارة الجاية
+     قبل ما نستنى الشبكة (ووقت الشبكة الضعيفة كمان). */
+  function cacheKey(c) { return "almenu.track.v1." + c; }
+  function readCache(c) {
+    try {
+      var raw = localStorage.getItem(cacheKey(c));
+      if (!raw) return null;
+      var box = JSON.parse(raw);
+      if (!box || !box.at || !box.data) return null;
+      if (Date.now() - box.at > 24 * 60 * 60 * 1000) return null;
+      return box.data;
+    } catch (e) { return null; }
+  }
+  function saveCache(c, o) {
+    try { localStorage.setItem(cacheKey(c), JSON.stringify({ at: Date.now(), data: o })); } catch (e) {}
   }
 
   function start(c) {
     code = c;
+    /* الحالة المحفوظة بتظهر فورًا، والطلب الجديد بيجيب الفريش في الخلفية */
+    var cached = readCache(c);
     var v = $("#view");
-    if (v) v.hidden = true;
-    load(false);
-    if (timer) clearInterval(timer);
-    timer = setInterval(function () {
-      if (document.visibilityState !== "hidden" && !draft) load(true);
-    }, POLL_MS);
+    if (cached) render(cached);
+    else if (v) v.hidden = true;
+    pollDelay = POLL_MS;
+    load(!!cached);
+    schedulePoll();
   }
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState !== "visible" || !code) return;
+    pollDelay = POLL_MS;
+    if (!draft) load(true);
+    schedulePoll();
+  });
 
   document.addEventListener("click", function (e) {
     var t = e.target;

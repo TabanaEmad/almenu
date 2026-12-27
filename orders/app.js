@@ -8,7 +8,8 @@
   var BASE = String(S.url || "").replace(/\/+$/, "");
   var KEY = String(S.key || "");
   var SS = "almenu.staff.session.v1";
-  var POLL_MS = 5000;
+  var POLL_MS = 20000;        // كان ٥ ثواني — ٤ أضعاف أقل
+  var POLL_MAX_MS = 60000;    // أقصى تباعد لو النت أو الداتابيز وقعت
   var LABEL = { new: "جديد", cooking: "بيتجهّز", ready: "جاهز", out: "خرج للتوصيل", done: "تم", rejected: "مرفوض" };
 
   var sess = null;
@@ -19,6 +20,7 @@
   var audioCtx = null;
   var known = null;
   var timer = null;
+  var pollDelay = 0;
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -170,11 +172,31 @@
       orders = list;
       if (fresh.length) alertNew(fresh.length);
       render();
+      return true;
     }).catch(function (e) {
       lastOk = false;
-      if (e && e.status === 401) return logout("الجلسة انتهت — سجّل دخول تاني.");
+      if (e && e.status === 401) { logout("الجلسة انتهت — سجّل دخول تاني."); return false; }
       render();
+      return false;
     });
+  }
+
+  /* ---------- النداء الدوري ----------
+     كل ٢٠ ثانية بدل ٥، ولو الطلب فشل بيبعد تدريجي (٣٠، ٤٠… لحد ٦٠ ثانية)
+     بدل ما يفضل يخبط على الداتابيز كل ٥ ثواني وهو واقع. التاب المخفي
+     مش بيبعت أي طلب، وأول ما يرجع ظاهر بنجيب على طول. */
+  function stopPoll() { if (timer) { clearTimeout(timer); clearInterval(timer); timer = null; } }
+
+  function schedulePoll() {
+    stopPoll();
+    timer = setTimeout(function () {
+      if (!sess) return;
+      if (document.visibilityState === "hidden") { schedulePoll(); return; }
+      loadOrders().then(function (ok) {
+        pollDelay = ok ? POLL_MS : Math.min(Math.max(pollDelay, POLL_MS) + 10000, POLL_MAX_MS);
+        schedulePoll();
+      });
+    }, pollDelay || POLL_MS);
   }
 
   function setStatus(uuid, status) {
@@ -405,7 +427,7 @@
 
   /* ---------- الدخول والخروج ---------- */
   function showLogin(msg) {
-    if (timer) { clearInterval(timer); timer = null; }
+    stopPoll();
     var board = $("#board"), login = $("#login");
     if (board) board.hidden = true;
     if (login) login.hidden = false;
@@ -422,10 +444,17 @@
     var who = $("#who");
     if (who) who.textContent = sess.email || "موظف";
     known = null;
+    pollDelay = POLL_MS;
     loadOrders();
-    if (timer) clearInterval(timer);
-    timer = setInterval(function () { if (document.visibilityState !== "hidden") loadOrders(); }, POLL_MS);
+    schedulePoll();
   }
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState !== "visible" || !sess) return;
+    pollDelay = POLL_MS;
+    loadOrders();
+    schedulePoll();
+  });
 
   function logout(msg) {
     sess = null;
