@@ -153,9 +153,8 @@
 
   var cached = readMenuCache();
   if (cached && (Date.now() - cached.at) < MENU_TTL) {
+    /* كاش طازة: مفيش أي طلب شبكة خالص */
     start(cached.data);
-    /* تحديث هادي في الخلفية: الزيارة الجاية تلاقي الكاش جديد */
-    loadMenu(function (d) { if (d) saveMenuCache(d); });
   } else {
     loadMenu(function (d) {
       if (d && d.sections && d.sections.length) {
