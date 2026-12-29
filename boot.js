@@ -151,16 +151,62 @@
       .catch(function () { cb(null); });
   }
 
+  /* مصدر الأسعار الحقيقي: الداتابيز (نفس اللي التطبيق والكاشير بيقروا منها).
+     data.json بيفضل أساس المنيو (الأسماء والوصف والصور والاختيارات) ونسخة احتياطية
+     للسعر لو الداتابيز مش متاحة لحظيًا. */
+  var SUPA = 'https://tgduunwipsiqzkpgiqba.supabase.co';
+  var SUPA_KEY = 'sb_publishable__trNksfS7sHHooCOvpdUgw_lfAFOulO';
+
+  function applyDbPrices(d) {
+    if (!d || !d.items || !d.items.length) return Promise.resolve(d);
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var t = setTimeout(function () { if (ctrl) ctrl.abort(); }, 4000);
+    return fetch(SUPA + '/rest/v1/menu_items?select=id,price,active', {
+      headers: { apikey: SUPA_KEY, 'Accept-Profile': 'almenu' },
+      cache: 'no-store',
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (rows) {
+      clearTimeout(t);
+      if (!rows || !rows.length) return d;
+      var by = {};
+      rows.forEach(function (row) { by[row.id] = row; });
+      var changed = false;
+      d.items.forEach(function (it) {
+        var row = by[it.id];
+        if (!row) return;
+        if (Number(it.price) !== Number(row.price)) { it.price = Number(row.price); changed = true; }
+        if (row.active === false && !it.hidden) { it.hidden = true; changed = true; }
+        if (row.active === true && it.hidden) { it.hidden = false; changed = true; }
+      });
+      d.__pricesFromDb = true;
+      d.__pricesChanged = changed;
+      return d;
+    }).catch(function () {
+      clearTimeout(t);
+      d.__pricesFromDb = false;
+      return d;
+    });
+  }
+
+  function startWithDb(d) {
+    applyDbPrices(d).then(function (dd) { start(dd || d); });
+  }
+
   var cached = readMenuCache();
   if (cached && (Date.now() - cached.at) < MENU_TTL) {
-    /* كاش طازة: مفيش أي طلب شبكة خالص */
-    start(cached.data);
+    /* كاش طازة للمنيو، والسعر بيتجاب من الداتابيز */
+    startWithDb(cached.data);
   } else {
     loadMenu(function (d) {
       if (d && d.sections && d.sections.length) {
         saveMenuCache(d);
-        start(d);
-      } else if (!(cached && start(cached.data))) {
+        startWithDb(d);
+      } else if (cached) {
+        startWithDb(cached.data);
+      } else {
         fail();
       }
     });
