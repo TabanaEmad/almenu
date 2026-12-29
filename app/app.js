@@ -680,11 +680,18 @@
       '<div class="paper">' + html + '</div>' +
       '<div class="row" style="margin-top:12px">' +
       '<button class="btn btn--main" data-act="do-print">🖨️ اطبع</button>' +
-      '<button class="btn" data-act="share-ticket" data-id="' + esc(o.id) + '">📤 مشاركة</button></div>' +
-      '<p class="hint center" style="margin:8px 0 0">للطابعة الحرارية ٥٨ مم: اختار مقاس ورق 58mm والهامش صفر.</p>');
+      (nativePrint() ? '' : '<button class="btn" data-act="share-ticket" data-id="' + esc(o.id) + '">📤 مشاركة</button>') + '</div>' +
+      '<p class="hint center" style="margin:8px 0 0">' + (nativePrint()
+        ? 'هتفتح نافذة الطباعة بتاعة أندرويد — اختار الطابعة أو «حفظ PDF».'
+        : 'للطابعة الحرارية ٥٨ مم: اختار مقاس ورق 58mm والهامش صفر.') + '</p>');
   }
 
-  function doPrint() { setTimeout(function () { window.print(); }, 150); }
+  function nativePrint() { return !!(window.AndroidPrint && typeof window.AndroidPrint.print === "function"); }
+
+  function doPrint() {
+    if (nativePrint()) { try { window.AndroidPrint.print(); return; } catch (e) {} }
+    setTimeout(function () { window.print(); }, 150);
+  }
 
   function wrapLines(ctx, text, maxW) {
     var words = String(text).split(/\s+/), out = [], line = "";
