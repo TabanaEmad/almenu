@@ -164,12 +164,43 @@ a{color:var(--gold2);text-decoration:none}
 .ticket__r{display:flex;justify-content:space-between;gap:8px}
 .ticket__d{border-top:1px dashed var(--line2);margin:6px 0}
 .printonly{display:none}
+/* ---------- التذكرة ---------- */
+.paper{background:#fff;color:#111;border-radius:10px;padding:14px 12px;max-width:264px;margin:0 auto;font-size:13px;line-height:1.5;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.tk__shop{font-size:18px;font-weight:700;text-align:center}
+.tk__sub{font-size:11px;text-align:center;color:#333}
+.tk__code{font-size:19px;font-weight:700;text-align:center;direction:ltr;font-family:ui-monospace,Menlo,monospace}
+.tk__meta{font-size:11px;text-align:center;color:#444;margin-bottom:2px}
+.tk__hr{border-top:1px dashed #999;margin:7px 0}
+.tk__row{display:flex;justify-content:space-between;gap:8px;font-size:12px}
+.tk__addr{font-size:12px;margin-top:3px;color:#111}
+.tk-item{margin:5px 0;position:relative;padding-left:56px}
+.tk-item__n{font-weight:700;font-size:13px}
+.tk-item__o{font-size:11px;color:#555}
+.tk-item__p{position:absolute;left:0;top:0;font-size:12px}
+.tk__total{font-size:16px;font-weight:700;border-top:1px solid #333;padding-top:4px;margin-top:4px}
+.tk__note{font-size:12px;margin-top:4px}
+.tk__foot{text-align:center;font-size:11px;color:#444}
 @media print{
-  body{background:#fff;color:#000}
-  .app,.nav,.sheet,.toast{display:none !important}
-  .printonly{display:block;padding:8px;font-family:Tahoma,sans-serif;color:#000}
-  .printonly .ticket{border:0;background:#fff;color:#000;font-size:14px}
-  .printonly .ticket__d{border-color:#999}
+  @page{size:58mm auto;margin:0}
+  html,body{background:#fff !important;color:#000 !important;width:58mm !important;margin:0 !important;padding:0 !important}
+  .app,.nav,.sheet,.toast,#toast{display:none !important}
+  .printonly{display:block !important;width:58mm;margin:0;padding:0}
+  .printonly .tk{width:56mm;margin:0 auto;padding:2mm 1.5mm;font-family:Cairo,Tahoma,sans-serif;font-size:10.5pt;line-height:1.35}
+  .printonly .tk__shop{font-size:14pt;font-weight:700;text-align:center}
+  .printonly .tk__sub{font-size:8pt;text-align:center}
+  .printonly .tk__code{font-size:14pt;font-weight:700;text-align:center;font-family:ui-monospace,monospace}
+  .printonly .tk__meta{font-size:8pt;text-align:center}
+  .printonly .tk__hr{border-top:1px dashed #000;margin:1.5mm 0}
+  .printonly .tk__row{display:flex;justify-content:space-between;font-size:9pt}
+  .printonly .tk__addr{font-size:9pt}
+  .printonly .tk-item{margin:1mm 0;padding-left:14mm}
+  .printonly .tk-item__n{font-weight:700;font-size:10pt}
+  .printonly .tk-item__o{font-size:8pt}
+  .printonly .tk-item__p{font-size:9pt}
+  .printonly .tk__total{font-size:12pt;font-weight:700;border-top:1px solid #000;padding-top:1mm;margin-top:1mm}
+  .printonly .tk__note{font-size:8.5pt}
+  .printonly .tk__foot{font-size:8pt;text-align:center}
+  .printonly .tk *{color:#000 !important;background:transparent !important}
 }
 @media(min-width:720px){
   .main{max-width:640px;margin:0 auto;width:100%}

@@ -636,27 +636,157 @@
       .then(function () { toast(driver ? "اتسجّل السواق" : "اتشال السواق"); return loadOrders(); })
       .catch(function (e) { toast(msg(e)); });
   }
+  /* ---------- التذكرة ---------- */
+  var SHOP = { name: "مطعم لقمة", addr: "شارع الشبان المسلمين، أمام الغرفة التجارية، شبين الكوم", phone: "0109 396 0624" };
+
+  function ticketRows(o) {
+    return (o.items || []).map(function (it) {
+      var ch = (it.choices || []).map(function (c) { return c.name; }).join(" · ");
+      return { qty: num(it.qty), name: it.name, opt: ch, total: num(it.price) * num(it.qty) };
+    });
+  }
+
+  function ticketHtml(o) {
+    var lines = ticketRows(o).map(function (r) {
+      return '<div class="tk-item"><div class="tk-item__n">' + r.qty + ' × ' + esc(r.name) + '</div>' +
+        (r.opt ? '<div class="tk-item__o">' + esc(r.opt) + '</div>' : '') +
+        '<div class="tk-item__p">' + money(r.total) + '</div></div>';
+    }).join("");
+    return '<div class="tk">' +
+      '<div class="tk__shop">' + esc(SHOP.name) + '</div>' +
+      '<div class="tk__sub">' + esc(SHOP.addr) + '</div>' +
+      '<div class="tk__sub" dir="ltr">' + esc(SHOP.phone) + '</div>' +
+      '<div class="tk__hr"></div>' +
+      '<div class="tk__code">' + esc(o.code) + '</div>' +
+      '<div class="tk__meta">' + arTime(o.created_at) + ' · ' + (MODE_AR[o.mode] || o.mode) + (o.table_no ? ' · ترابيزة ' + num(o.table_no) : '') + '</div>' +
+      (o.customer_name ? '<div class="tk__row"><span>الاسم</span><b>' + esc(o.customer_name) + '</b></div>' : '') +
+      (o.customer_phone ? '<div class="tk__row"><span>تليفون</span><b dir="ltr">' + esc(o.customer_phone) + '</b></div>' : '') +
+      (o.customer_address ? '<div class="tk__addr">' + esc(o.customer_address) + '</div>' : '') +
+      '<div class="tk__hr"></div>' + lines + '<div class="tk__hr"></div>' +
+      (num(o.fee) ? '<div class="tk__row"><span>الأصناف</span><span>' + money(o.subtotal) + '</span></div>' +
+        '<div class="tk__row"><span>التوصيل</span><span>' + money(o.fee) + '</span></div>' : '') +
+      '<div class="tk__row tk__total"><span>الإجمالي</span><span>' + money(o.total) + '</span></div>' +
+      (o.note ? '<div class="tk__note">ملاحظات: ' + esc(o.note) + '</div>' : '') +
+      '<div class="tk__hr"></div><div class="tk__foot">شكرًا لطلبك من لقمة</div></div>';
+  }
+
   function printTicket(id) {
     var o = S.orders.filter(function (x) { return x.id === id; })[0];
+    if (!o) { toast("مش لاقي الطلب"); return; }
+    var html = ticketHtml(o);
+    $("#print").innerHTML = html;
+    openSheet('<div class="sheet__h"><h3>تذكرة ' + esc(o.code) + '</h3>' +
+      '<button class="iconbtn" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
+      '<div class="paper">' + html + '</div>' +
+      '<div class="row" style="margin-top:12px">' +
+      '<button class="btn btn--main" data-act="do-print">🖨️ اطبع</button>' +
+      '<button class="btn" data-act="share-ticket" data-id="' + esc(o.id) + '">📤 مشاركة</button></div>' +
+      '<p class="hint center" style="margin:8px 0 0">للطابعة الحرارية ٥٨ مم: اختار مقاس ورق 58mm والهامش صفر.</p>');
+  }
+
+  function doPrint() { setTimeout(function () { window.print(); }, 150); }
+
+  function wrapLines(ctx, text, maxW) {
+    var words = String(text).split(/\s+/), out = [], line = "";
+    words.forEach(function (w) {
+      var test = line ? line + " " + w : w;
+      if (ctx.measureText(test).width > maxW && line) { out.push(line); line = w; }
+      else { line = test; }
+    });
+    if (line) out.push(line);
+    return out;
+  }
+
+  function ticketCanvas(o) {
+    var W = 384, pad = 18, scale = 2;
+    var items = ticketRows(o);
+    var blocks = [];
+    blocks.push({ t: SHOP.name, s: 22, b: 1, a: "c" });
+    blocks.push({ t: SHOP.addr, s: 13, a: "c", wrap: 1 });
+    blocks.push({ t: SHOP.phone, s: 13, a: "c" });
+    blocks.push({ hr: 1 });
+    blocks.push({ t: o.code, s: 20, b: 1, a: "c", ltr: 1 });
+    blocks.push({ t: arTime(o.created_at) + " · " + (MODE_AR[o.mode] || o.mode) + (o.table_no ? " · ترابيزة " + num(o.table_no) : ""), s: 13, a: "c" });
+    if (o.customer_name) blocks.push({ l: "الاسم", r: o.customer_name, s: 14 });
+    if (o.customer_phone) blocks.push({ l: "تليفون", r: o.customer_phone, s: 14, ltrR: 1 });
+    if (o.customer_address) blocks.push({ t: o.customer_address, s: 13, wrap: 1 });
+    blocks.push({ hr: 1 });
+    items.forEach(function (it) {
+      blocks.push({ l: it.qty + " × " + it.name, r: money(it.total), s: 14, b: 1 });
+      if (it.opt) blocks.push({ t: it.opt, s: 12, dim: 1 });
+    });
+    blocks.push({ hr: 1 });
+    if (num(o.fee)) {
+      blocks.push({ l: "الأصناف", r: money(o.subtotal), s: 13 });
+      blocks.push({ l: "التوصيل", r: money(o.fee), s: 13 });
+    }
+    blocks.push({ l: "الإجمالي", r: money(o.total), s: 18, b: 1 });
+    if (o.note) blocks.push({ t: "ملاحظات: " + o.note, s: 12, wrap: 1 });
+    blocks.push({ hr: 1 });
+    blocks.push({ t: "شكرًا لطلبك من لقمة", s: 13, a: "c" });
+
+    var meas = document.createElement("canvas").getContext("2d");
+    function fnt(s, b) { return (b ? "700 " : "400 ") + s + "px Cairo, Tahoma, sans-serif"; }
+    var H = pad;
+    blocks.forEach(function (b) {
+      if (b.hr) { b.h = 14; }
+      else {
+        meas.font = fnt(b.s, b.b);
+        var lines = b.wrap ? wrapLines(meas, b.t, W - pad * 2) : [b.t];
+        b.lines = lines;
+        b.h = lines.length * Math.round(b.s * 1.55) + 4;
+      }
+      H += b.h;
+    });
+    H += pad;
+
+    var c = document.createElement("canvas");
+    c.width = W * scale; c.height = H * scale;
+    var ctx = c.getContext("2d");
+    ctx.scale(scale, scale);
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+    ctx.textBaseline = "top";
+    var y = pad;
+    blocks.forEach(function (b) {
+      if (b.hr) {
+        ctx.strokeStyle = "#888"; ctx.setLineDash([4, 3]); ctx.beginPath();
+        ctx.moveTo(pad, y + 6); ctx.lineTo(W - pad, y + 6); ctx.stroke(); ctx.setLineDash([]);
+        y += b.h; return;
+      }
+      ctx.font = fnt(b.s, b.b);
+      ctx.fillStyle = b.dim ? "#555" : "#000";
+      if (b.l !== undefined) {
+        ctx.textAlign = "right"; ctx.fillText(b.l, W - pad, y + 2);
+        ctx.textAlign = "left"; ctx.fillText(b.r, pad, y + 2);
+      } else {
+        var align = b.a === "c" ? "center" : "right";
+        ctx.textAlign = align;
+        var x = align === "center" ? W / 2 : W - pad;
+        b.lines.forEach(function (ln, i) { ctx.fillText(ln, x, y + 2 + i * Math.round(b.s * 1.55)); });
+      }
+      y += b.h;
+    });
+    return c;
+  }
+
+  function shareTicket(id) {
+    var o = S.orders.filter(function (x) { return x.id === id; })[0];
     if (!o) return;
-    var rows = (o.items || []).map(function (it) {
-      var ch = (it.choices || []).map(function (c) { return c.name; }).join(" · ");
-      return '<div class="ticket__r"><span>' + esc(it.name) + (ch ? " (" + esc(ch) + ")" : "") + ' × ' + num(it.qty) + '</span><span>' + money(num(it.price) * num(it.qty)) + '</span></div>';
-    }).join("");
-    $("#print").innerHTML = '<div class="ticket">' +
-      '<div class="ticket__h">مطعم لقمة</div>' +
-      '<div class="ticket__h" style="font-weight:400">' + esc(o.code) + '</div>' +
-      '<div class="ticket__d"></div>' +
-      '<div class="ticket__r"><span>' + (MODE_AR[o.mode] || o.mode) + (o.table_no ? " · ترابيزة " + num(o.table_no) : "") + '</span><span>' + arTime(o.created_at) + '</span></div>' +
-      (o.customer_name ? '<div class="ticket__r"><span>الاسم</span><span>' + esc(o.customer_name) + '</span></div>' : "") +
-      (o.customer_phone ? '<div class="ticket__r"><span>الموبايل</span><span>' + esc(o.customer_phone) + '</span></div>' : "") +
-      (o.customer_address ? '<div class="ticket__r"><span>العنوان</span><span>' + esc(o.customer_address) + '</span></div>' : "") +
-      '<div class="ticket__d"></div>' + rows +
-      '<div class="ticket__d"></div>' +
-      '<div class="ticket__r"><b>الإجمالي</b><b>' + money(o.total) + '</b></div>' +
-      (o.note ? '<div class="ticket__d"></div><div>ملاحظات: ' + esc(o.note) + '</div>' : "") +
-      '</div>';
-    window.print();
+    var c = ticketCanvas(o);
+    c.toBlob(function (blob) {
+      if (!blob) { toast("مش قادر أجهّز الصورة"); return; }
+      var file = new File([blob], "ticket-" + o.code + ".png", { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: "تذكرة " + o.code }).catch(function () {});
+      } else {
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "ticket-" + o.code + ".png";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+        toast("اتحفظت صورة التذكرة");
+      }
+    }, "image/png");
   }
 
   /* ---------- الوردية ---------- */
@@ -987,6 +1117,8 @@
     }
     if (act === "set-status") return setStatus(t.getAttribute("data-id"), t.getAttribute("data-st"));
     if (act === "print") return printTicket(t.getAttribute("data-id"));
+    if (act === "do-print") return doPrint();
+    if (act === "share-ticket") return shareTicket(t.getAttribute("data-id"));
     if (act === "driver-out") return driverAction("driver-out", t.getAttribute("data-id"));
     if (act === "driver-done") return driverAction("driver-done", t.getAttribute("data-id"));
     if (act === "shift-open") return shiftOpen();
