@@ -13,7 +13,7 @@
   --line:#3a2c22; --line2:#4a3a2c;
   --ink:#f3e7d6; --muted:#bda893; --dim:#8d7a68;
   --gold:#c8912f; --gold2:#e0ad4d; --green:#2f7d4f; --red:#a8412f; --blue:#3a6f8f;
-  --r:16px; --safe-b:env(safe-area-inset-bottom,0px);
+  --r:16px; --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
   --tap:48px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -29,7 +29,7 @@ a{color:var(--gold2);text-decoration:none}
 .boot__txt{color:var(--muted);font-size:14px}
 
 /* ---------- هيدر ---------- */
-.hd{position:sticky;top:0;z-index:30;background:linear-gradient(180deg,var(--bg) 70%,rgba(23,17,14,.92));border-bottom:1px solid var(--line);padding:10px 14px 8px}
+.hd{position:sticky;top:0;z-index:30;background:linear-gradient(180deg,var(--bg) 70%,rgba(23,17,14,.92));border-bottom:1px solid var(--line);padding:calc(10px + var(--safe-t)) 14px 8px}
 .hd__row{display:flex;align-items:center;gap:10px}
 .hd__mark{width:38px;height:38px;border-radius:12px;background:var(--gold);color:#17110e;display:grid;place-items:center;font-weight:700;font-size:17px;flex:0 0 auto}
 .hd__t{flex:1;min-width:0}
