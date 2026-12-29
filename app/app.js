@@ -527,6 +527,7 @@
   function filteredOrders() {
     var f = S.filter;
     if (f === "live") return liveList();
+    if (f === "all") return S.orders;
     return S.orders.filter(function (o) { return o.status === f; });
   }
   function renderCashier() {
@@ -811,7 +812,8 @@
   }
   function kpi(label, val) { return '<div class="kpi__c"><span>' + esc(label) + '</span><b>' + esc(val) + '</b></div>'; }
   function drawMgrOrders(box) {
-    box.innerHTML = '<div id="orders" class="list"></div>';
+    S.filter = "all";
+    box.innerHTML = '<p class="hint" style="margin:0 0 8px">آخر الطلبات (٢٤ ساعة)</p><div id="orders" class="list"></div>';
     if (!S.orders.length) { loadOrders().then(drawOrders); } else { drawOrders(); }
     setTimeout(function () { if ($("#orders")) drawOrders(); }, 50);
   }
