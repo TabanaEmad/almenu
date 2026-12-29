@@ -551,6 +551,8 @@
     setApp(html);
     drawOrders();
     loadShift();
+    loadOrders();
+    loadDrivers();
   }
   function tabBtn(f, label, n) {
     return '<button data-filter="' + f + '" aria-pressed="' + (S.filter === f) + '">' + esc(label) + (n ? " <b>" + n + "</b>" : "") + '</button>';
