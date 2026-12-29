@@ -500,7 +500,7 @@
         var on = o.status === "rejected" ? false : i <= idx;
         return '<div class="step" data-on="' + (on ? 1 : 0) + '"><div class="step__d">' + (on ? "✓" : (i + 1)) + '</div>' +
           '<div><div class="step__t">' + STATUS[k] + '</div><div class="step__s">' +
-          (k === "out" && o.mode !== "delivery" ? "استلام من المحل" : "") + '</div></div></div>';
+          (k === "out" && o.mode === "table" ? "على الترابيزة" : k === "out" && o.mode !== "delivery" ? "استلام من المحل" : "") + '</div></div></div>';
       }).join("");
       var items = (o.items || []).map(function (it) {
         return '<div class="ticket__r"><span>' + esc(it.name) + ' × ' + num(it.qty) + '</span><span>' + money(num(it.price) * num(it.qty)) + '</span></div>';
@@ -629,6 +629,10 @@
   /* ---------- الكاشير ---------- */
   var ROLE_AR = { owner: "صاحب المحل", manager: "مدير", cashier: "كاشير", driver: "توصيل" };
   var MODE_AR = { delivery: "توصيل", pickup: "استلام", table: "ترابيزة" };
+  function modeLabel(o) {
+    if (o.mode === "table") return o.table_no ? "ترابيزة " + arNum(o.table_no) : "ترابيزة";
+    return (MODE_AR[o.mode] || o.mode) + (o.table_no ? " · ترابيزة " + arNum(o.table_no) : "");
+  }
   function liveList() {
     return S.orders.filter(function (o) { return ["new", "cooking", "ready", "out"].indexOf(o.status) >= 0; });
   }
@@ -766,7 +770,7 @@
       '<div class="tk__sub" dir="ltr">' + esc(SHOP.phone) + '</div>' +
       '<div class="tk__hr"></div>' +
       '<div class="tk__code">' + esc(o.code) + '</div>' +
-      '<div class="tk__meta">' + arTime(o.created_at) + ' · ' + (MODE_AR[o.mode] || o.mode) + (o.table_no ? ' · ترابيزة ' + arNum(o.table_no) : '') + '</div>' +
+      '<div class="tk__meta">' + arTime(o.created_at) + ' · ' + modeLabel(o) + '</div>' +
       (o.customer_name ? '<div class="tk__row"><span>الاسم</span><b>' + esc(o.customer_name) + '</b></div>' : '') +
       (o.customer_phone ? '<div class="tk__row"><span>تليفون</span><b dir="ltr">' + esc(o.customer_phone) + '</b></div>' : '') +
       (o.customer_address ? '<div class="tk__addr">' + esc(o.customer_address) + '</div>' : '') +
@@ -823,7 +827,7 @@
     blocks.push({ t: SHOP.phone, s: 13, a: "c" });
     blocks.push({ hr: 1 });
     blocks.push({ t: o.code, s: 20, b: 1, a: "c", ltr: 1 });
-    blocks.push({ t: arTime(o.created_at) + " · " + (MODE_AR[o.mode] || o.mode) + (o.table_no ? " · ترابيزة " + arNum(o.table_no) : ""), s: 13, a: "c" });
+    blocks.push({ t: arTime(o.created_at) + " · " + modeLabel(o), s: 13, a: "c" });
     if (o.customer_name) blocks.push({ l: "الاسم", r: o.customer_name, s: 14 });
     if (o.customer_phone) blocks.push({ l: "تليفون", r: o.customer_phone, s: 14, ltrR: 1 });
     if (o.customer_address) blocks.push({ t: o.customer_address, s: 13, wrap: 1 });
