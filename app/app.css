@@ -180,27 +180,45 @@ a{color:var(--gold2);text-decoration:none}
 .tk__total{font-size:16px;font-weight:700;border-top:1px solid #333;padding-top:4px;margin-top:4px}
 .tk__note{font-size:12px;margin-top:4px}
 .tk__foot{text-align:center;font-size:11px;color:#444}
+.tblbar{background:rgba(212,175,55,.14);border:1px solid rgba(212,175,55,.38);color:var(--gold2,#f0d78a);border-radius:10px;padding:8px 10px;font-size:13px;margin:0 0 10px;text-align:center}
+.linkbtn{background:none;border:0;color:var(--gold2,#f0d78a);font-size:12px;text-decoration:underline;padding:4px 0;margin:0 0 8px;font-family:inherit;cursor:pointer}
+.qrcard{background:#fff;color:#111;border-radius:10px;padding:14px 12px;max-width:280px;margin:0 auto;text-align:center}
+.qrcard__brand{font-size:15px;font-weight:700}
+.qrcard__no{font-size:20px;font-weight:700;margin:2px 0 8px}
+.qrcard__qr{width:100%;max-width:200px;margin:0 auto}
+.qrcard__qr img,.qrcard__qr svg{width:100%;height:auto;display:block}
+.qrcard__hint{font-size:13px;margin-top:8px;font-weight:700}
+.qrcard__url{font-size:9px;color:#666;margin-top:4px;word-break:break-all}
 @media print{
   @page{size:58mm auto;margin:0}
-  html,body{background:#fff !important;color:#000 !important;width:58mm !important;margin:0 !important;padding:0 !important}
+  html,body{background:#fff !important;color:#000 !important;margin:0 !important;padding:0 !important}
   .app,.nav,.sheet,.toast,#toast{display:none !important}
-  .printonly{display:block !important;width:58mm;margin:0;padding:0}
-  .printonly .tk{width:56mm;margin:0 auto;padding:2mm 1.5mm;font-family:Cairo,Tahoma,sans-serif;font-size:10.5pt;line-height:1.35}
-  .printonly .tk__shop{font-size:14pt;font-weight:700;text-align:center}
-  .printonly .tk__sub{font-size:8pt;text-align:center}
-  .printonly .tk__code{font-size:14pt;font-weight:700;text-align:center;font-family:ui-monospace,monospace}
-  .printonly .tk__meta{font-size:8pt;text-align:center}
-  .printonly .tk__hr{border-top:1px dashed #000;margin:1.5mm 0}
-  .printonly .tk__row{display:flex;justify-content:space-between;font-size:9pt}
-  .printonly .tk__addr{font-size:9pt}
-  .printonly .tk-item{margin:1mm 0;padding-left:14mm}
-  .printonly .tk-item__n{font-weight:700;font-size:10pt}
-  .printonly .tk-item__o{font-size:8pt}
-  .printonly .tk-item__p{font-size:9pt}
-  .printonly .tk__total{font-size:12pt;font-weight:700;border-top:1px solid #000;padding-top:1mm;margin-top:1mm}
-  .printonly .tk__note{font-size:8.5pt}
-  .printonly .tk__foot{font-size:8pt;text-align:center}
-  .printonly .tk *{color:#000 !important;background:transparent !important}
+  .printonly{display:block !important;margin:0;padding:0}
+  body.printing-ticket{width:58mm !important}
+  body.printing-ticket .printonly{width:58mm}
+  body.printing-ticket .printonly .tk{width:56mm;margin:0 auto;padding:2mm 1.5mm;font-family:Cairo,Tahoma,sans-serif;font-size:10.5pt;line-height:1.35}
+  body.printing-ticket .printonly .tk__shop{font-size:14pt;font-weight:700;text-align:center}
+  body.printing-ticket .printonly .tk__sub{font-size:8pt;text-align:center}
+  body.printing-ticket .printonly .tk__code{font-size:14pt;font-weight:700;text-align:center;font-family:ui-monospace,monospace}
+  body.printing-ticket .printonly .tk__meta{font-size:8pt;text-align:center}
+  body.printing-ticket .printonly .tk__hr{border-top:1px dashed #000;margin:1.5mm 0}
+  body.printing-ticket .printonly .tk__row{display:flex;justify-content:space-between;font-size:9pt}
+  body.printing-ticket .printonly .tk__addr{font-size:9pt}
+  body.printing-ticket .printonly .tk-item{margin:1mm 0;padding-left:14mm}
+  body.printing-ticket .printonly .tk-item__n{font-weight:700;font-size:10pt}
+  body.printing-ticket .printonly .tk-item__o{font-size:8pt}
+  body.printing-ticket .printonly .tk-item__p{font-size:9pt}
+  body.printing-ticket .printonly .tk__total{font-size:12pt;font-weight:700;border-top:1px solid #000;padding-top:1mm;margin-top:1mm}
+  body.printing-ticket .printonly .tk__note{font-size:8.5pt}
+  body.printing-ticket .printonly .tk__foot{font-size:8pt;text-align:center}
+  body.printing-ticket .printonly .tk *{color:#000 !important;background:transparent !important}
+  body.printing-qr .printonly{width:auto}
+  body.printing-qr .qrcard{width:140mm;height:97mm;max-width:none;margin:0;padding:0;border-radius:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff}
+  body.printing-qr .qrcard__brand{font-size:15pt}
+  body.printing-qr .qrcard__no{font-size:30pt;margin:2mm 0 4mm}
+  body.printing-qr .qrcard__qr{width:76mm;max-width:76mm}
+  body.printing-qr .qrcard__hint{font-size:15pt;margin-top:4mm}
+  body.printing-qr .qrcard__url{font-size:7pt;color:#444}
 }
 @media(min-width:720px){
   .main{max-width:640px;margin:0 auto;width:100%}

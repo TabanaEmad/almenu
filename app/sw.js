@@ -1,10 +1,11 @@
 /* عامل الخدمة: التطبيق والمنيو بيفتحوا من غير نت، والطلبات محتاجة نت. */
-var V = "lokma-v7";
+var V = "lokma-v8";
 var SHELL = [
   "./",
   "./index.html",
   "./app.css",
   "./app.js",
+  "./qrcode.js",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

@@ -9,6 +9,10 @@
   var SESS_KEY = "lokma.staff.v2";
   var LAST_KEY = "lokma.last.v1";
   var MENU_KEY = "lokma.menu.v2";
+  var TABLE_KEY = "lokma.table.v1";
+  /* أكواد الترابيزات — لازم تطابق almenu.table_codes في الداتابيز */
+  var TBL_CODES = { 1: "bzFS2L", 2: "VLsFYp", 3: "SsAce4", 4: "cFRp22", 5: "xNqNTb", 6: "wYeNf3", 7: "ApM4eR", 8: "nUw98h", 9: "kiUM8A", 10: "gEDxXn", 11: "VQj5HX", 12: "zxVJY5" };
+  var TBL_COUNT = 12;
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -113,6 +117,7 @@
     section: "all",
     q: "",
     mode: "delivery",
+    table: load(TABLE_KEY, null),
     orders: [],
     filter: "live",
     mgrTab: "home",
@@ -211,6 +216,94 @@
     var n = map[parts[0]] || "menu";
     return { name: n, arg: parts[1] || "" };
   }
+  /* ---------- الترابيزة من اللينك ---------- */
+  function readTableParam() {
+    var q;
+    try { q = new URLSearchParams(location.search); } catch (e) { return; }
+    var raw = q.get("table") || q.get("t");
+    if (!raw) return;
+    var n = parseInt(String(raw).replace(/[^0-9]/g, ""), 10);
+    if (!n || n < 1 || n > 999) return;
+    var code = q.get("k") || q.get("code") || TBL_CODES[n] || "";
+    S.table = { no: n, code: code };
+    S.mode = "table";
+    store(TABLE_KEY, S.table);
+  }
+  function clearTable() {
+    S.table = null;
+    S.mode = "delivery";
+    store(TABLE_KEY, null);
+    try {
+      var u = new URL(location.href);
+      ["table", "t", "k", "code"].forEach(function (k) { u.searchParams.delete(k); });
+      history.replaceState(null, "", u.pathname + u.search + u.hash);
+    } catch (e) {}
+    render();
+  }
+  function tableUrl(no) {
+    var u = new URL(location.href);
+    u.hash = "";
+    u.search = "";
+    return u.origin + u.pathname + "?table=" + no + "&k=" + (TBL_CODES[no] || "");
+  }
+  function qrSvg(text, px) {
+    try {
+      var q = qrcode(0, "M");
+      q.addData(text);
+      q.make();
+      return q.createSvgTag({ cellSize: px || 8, margin: 2, scalable: true });
+    } catch (e) { return ""; }
+  }
+  function qrDataUrl(text) {
+    try {
+      var q = qrcode(0, "M");
+      q.addData(text);
+      q.make();
+      return q.createDataURL(8, 4);
+    } catch (e) { return ""; }
+  }
+  function qrCardHtml(no) {
+    var url = tableUrl(no);
+    return '<div class="qrcard">' +
+      '<div class="qrcard__brand">مطعم لقمة</div>' +
+      '<div class="qrcard__no">ترابيزة <b>' + num(no) + '</b></div>' +
+      '<div class="qrcard__qr">' + qrSvg(url, 10) + '</div>' +
+      '<div class="qrcard__hint">امسح واطلب</div>' +
+      '<div class="qrcard__url" dir="ltr">' + esc(url.replace(/^https?:\/\//, "")) + '</div>' +
+      '</div>';
+  }
+  function setPageSize(css) {
+    var el = document.getElementById("__pagesize");
+    if (!el) { el = document.createElement("style"); el.id = "__pagesize"; document.head.appendChild(el); }
+    el.textContent = css;
+  }
+  function showTableQr(no) {
+    var url = tableUrl(no);
+    var img = qrDataUrl(url);
+    openSheet('<div class="sheet__h"><h3>ترابيزة ' + num(no) + '</h3>' +
+      '<button class="iconbtn" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
+      '<div class="qrcard">' +
+      '<div class="qrcard__brand">مطعم لقمة</div>' +
+      '<div class="qrcard__no">ترابيزة <b>' + num(no) + '</b></div>' +
+      '<div class="qrcard__qr"><img alt="QR" src="' + img + '"></div>' +
+      '<div class="qrcard__hint">امسح واطلب</div>' +
+      '<div class="qrcard__url" dir="ltr">' + esc(url.replace(/^https?:\/\//, "")) + '</div>' +
+      '</div>' +
+      '<div class="row" style="margin-top:12px">' +
+      '<button class="btn btn--main" data-act="print-qr" data-no="' + num(no) + '">🖨️ اطبع</button>' +
+      '<a class="btn" download="lokma-table-' + num(no) + '.gif" href="' + img + '">⬇️ تحميل الصورة</a></div>' +
+      '<p class="hint center" style="margin:8px 0 0">الكارت مقاس A6 بالعرض. اطبعه وحطه على الترابيزة.</p>');
+  }
+  function printQr(no) {
+    $("#print").innerHTML = qrCardHtml(no);
+    setPageSize("@page{size:A6 landscape;margin:0}");
+    document.body.classList.add("printing-qr");
+    setTimeout(function () {
+      window.print();
+      setTimeout(function () { document.body.classList.remove("printing-qr"); }, 1200);
+    }, 150);
+  }
+
   function go(hash) {
     if (location.hash === hash) { render(); } else { location.hash = hash; }
   }
@@ -223,7 +316,7 @@
       '<div class="hd__mark">ل</div>' +
       '<div class="hd__t"><h1>' + esc(title) + '</h1><p>' + esc(sub || "") + '</p></div>' +
       '<div class="hd__b">' + (right || "") + '</div>' +
-      '</div></header>';
+      '</div>' + (S.table && !S.staff ? '<div class="tblbar">🍽️ طلبك على ترابيزة <b>' + num(S.table.no) + '</b></div>' : "") + '</header>';
   }
   function navCustomer(active) {
     var n = cartCount();
@@ -349,19 +442,22 @@
       }).join("") + '</div>';
 
       html += '<div class="card" style="margin-top:10px"><div class="pad">' +
-        '<div class="seg" style="margin-bottom:12px">' +
-        '<button data-mode="delivery" aria-pressed="' + (S.mode === "delivery") + '">توصيل</button>' +
-        '<button data-mode="pickup" aria-pressed="' + (S.mode === "pickup") + '">استلام من المحل</button></div>' +
-        '<div class="field"><label for="cname">الاسم</label><input id="cname" autocomplete="name" placeholder="اسمك"></div>' +
-        '<div class="field"><label for="cphone">الموبايل</label><input id="cphone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx"></div>' +
-        '<div class="field" id="addrField"' + (S.mode === "pickup" ? ' hidden' : '') + '><label for="caddr">العنوان</label>' +
-        '<textarea id="caddr" placeholder="الشارع، رقم العمارة، الدور، علامة مميزة"></textarea></div>' +
+        (S.table
+          ? '<div class="tblbar" style="margin-bottom:8px">🍽️ الطلب على ترابيزة <b>' + num(S.table.no) + '</b></div>' +
+            '<button class="linkbtn" data-act="clear-table">مش قاعد على الترابيزة؟ اطلب توصيل</button>'
+          : '<div class="seg" style="margin-bottom:12px">' +
+            '<button data-mode="delivery" aria-pressed="' + (S.mode === "delivery") + '">توصيل</button>' +
+            '<button data-mode="pickup" aria-pressed="' + (S.mode === "pickup") + '">استلام من المحل</button></div>' +
+            '<div class="field"><label for="cname">الاسم</label><input id="cname" autocomplete="name" placeholder="اسمك"></div>' +
+            '<div class="field"><label for="cphone">الموبايل</label><input id="cphone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx"></div>' +
+            '<div class="field" id="addrField"' + (S.mode === "pickup" ? ' hidden' : '') + '><label for="caddr">العنوان</label>' +
+            '<textarea id="caddr" placeholder="الشارع، رقم العمارة، الدور، علامة مميزة"></textarea></div>') +
         '<div class="field"><label for="cnote">ملاحظات (اختياري)</label><input id="cnote" placeholder="مثلاً: من غير شطة"></div>' +
         '</div>' +
         '<div class="tot"><span>الأصناف</span><span>' + money(cartTotal()) + '</span></div>' +
         (S.mode === "delivery" ? '<div class="tot"><span>التوصيل</span><span>١٥ ج.م</span></div>' : "") +
         '<div class="tot" style="border-top:1px solid var(--line)"><span>الإجمالي</span><b>' + money(cartTotal() + (S.mode === "delivery" ? 15 : 0)) + '</b></div>' +
-        '<div class="pad"><button class="btn btn--main" data-act="submit-order">ابعت الطلب</button>' +
+        '<div class="pad"><button class="btn btn--main" data-act="submit-order">' + (S.table ? "ابعت الطلب للترابيزة" : "ابعت الطلب") + '</button>' +
         '<p class="hint center" style="margin:8px 0 0">الدفع كاش عند التسليم. الطلب بيوصل المطبخ على طول.</p></div>' +
         '</div>';
     }
@@ -411,7 +507,7 @@
       box.innerHTML = '<div class="card pad">' +
         (o.status === "rejected" ? '<div class="badge badge--red" style="margin-bottom:8px">الطلب اترفض — كلّمنا على 01093960624</div>' : "") +
         '<div class="code">' + esc(o.code) + '</div>' +
-        '<p class="center hint" style="margin:8px 0 0">' + (o.mode === "delivery" ? "توصيل" : o.mode === "pickup" ? "استلام من المحل" : "طلب ترابيزة") + ' · ' + arTime(o.created_at) + '</p>' +
+        '<p class="center hint" style="margin:8px 0 0">' + (o.mode === "delivery" ? "توصيل" : o.mode === "pickup" ? "استلام من المحل" : (o.table_no ? "ترابيزة " + num(o.table_no) : "طلب ترابيزة")) + ' · ' + arTime(o.created_at) + '</p>' +
         '<div class="steps">' + steps + '</div>' +
         '<div class="ticket" style="margin-top:8px"><div class="ticket__h">الطلب</div>' + items +
         '<div class="ticket__d"></div>' +
@@ -437,19 +533,30 @@
     var addr = ($("#caddr") || {}).value || "";
     var note = ($("#cnote") || {}).value || "";
     name = name.trim(); phone = phone.trim(); addr = addr.trim(); note = note.trim();
-    if (name.length < 2) { toast(ERR.BAD_NAME); return; }
-    if (!/^0?1[0-9]{9}$/.test(phone)) { toast(ERR.BAD_PHONE); return; }
-    if (S.mode === "delivery" && addr.length < 5) { toast(ERR.BAD_ADDRESS); return; }
     if (!S.cart.length) { toast(ERR.BAD_ITEMS); return; }
+    if (S.mode === "table") {
+      if (!S.table || !S.table.no) { toast("مفيش ترابيزة محددة — امسح الكود من على الترابيزة"); return; }
+      if (!S.table.code) { toast("كود الترابيزة ناقص — امسح الكود من على الترابيزة"); return; }
+    } else {
+      if (name.length < 2) { toast(ERR.BAD_NAME); return; }
+      if (!/^0?1[0-9]{9}$/.test(phone)) { toast(ERR.BAD_PHONE); return; }
+      if (S.mode === "delivery" && addr.length < 5) { toast(ERR.BAD_ADDRESS); return; }
+    }
     var btn = $('[data-act="submit-order"]');
     if (btn) { btn.disabled = true; btn.textContent = "بنبعت…"; }
     var items = S.cart.map(function (l) {
-      return { id: l.id, qty: l.qty, choices: (l.choices || []).map(function (c) { return { group: c.group, name: c.name }; }) };
+      return { id: l.id, qty: l.qty, name: l.name, price: num(l.unit), choices: (l.choices || []).map(function (c) { return { group: c.group, name: c.name }; }) };
     });
-    rpc("place_delivery_order", {
-      p_mode: S.mode, p_items: items, p_name: name, p_phone: phone,
-      p_address: S.mode === "delivery" ? addr : null, p_note: note, p_slot: null, p_code: null
-    }).then(function (rows) {
+    var req = S.mode === "table"
+      ? rpc("place_order", {
+          p_table: S.table.no, p_code: S.table.code, p_items: items, p_note: note,
+          p_client_ref: "app-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8)
+        })
+      : rpc("place_delivery_order", {
+          p_mode: S.mode, p_items: items, p_name: name, p_phone: phone,
+          p_address: S.mode === "delivery" ? addr : null, p_note: note, p_slot: null, p_code: null
+        });
+    req.then(function (rows) {
       var r = rows && rows[0];
       if (!r || !r.code) throw new Error("NO_CODE");
       store(LAST_KEY, { code: r.code, at: Date.now(), total: r.total });
@@ -690,6 +797,8 @@
 
   function doPrint() {
     if (nativePrint()) { try { window.AndroidPrint.print(); return; } catch (e) {} }
+    setPageSize("@page{size:58mm auto;margin:0}");
+    document.body.classList.remove("printing-qr");
     setTimeout(function () { window.print(); }, 150);
   }
 
@@ -900,7 +1009,7 @@
     html += '<main class="main">' +
       '<div class="tabs">' +
       mgrTab("home", "نظرة عامة") + mgrTab("orders", "الطلبات") + mgrTab("items", "الأصناف والأسعار") +
-      mgrTab("staff", "الموظفين") + mgrTab("branches", "الفروع") + mgrTab("shifts", "الورديات") +
+      mgrTab("staff", "الموظفين") + mgrTab("branches", "الفروع") + mgrTab("shifts", "الورديات") + mgrTab("tables", "الترابيزات") +
       '</div><div id="mgrBody"></div></main>';
     html += '<nav class="nav">' + navBtn("manager", "📊", "الإدارة", "manager") + navBtn("cashier", "🧾", "الكاشير", "") + '</nav>';
     setApp(html);
@@ -918,6 +1027,7 @@
     if (S.mgrTab === "staff") return drawMgrStaff(box);
     if (S.mgrTab === "branches") return drawMgrBranches(box);
     if (S.mgrTab === "shifts") return drawMgrShifts(box);
+    if (S.mgrTab === "tables") return drawMgrTables(box);
   }
   function drawDash(box) {
     box.innerHTML = '<div class="empty">بنحسب الأرقام…</div>';
@@ -1001,6 +1111,26 @@
             '<div class="hint">' + esc(b.address || "") + (b.phone ? " · " + esc(b.phone) : "") + '</div></div>';
         }).join("") + '</div>';
     }).catch(function (e) { box.innerHTML = '<div class="empty">' + esc(msg(e)) + '</div>'; });
+  }
+  function drawMgrTables(box) {
+    var html = '<div class="card pad" style="margin-bottom:10px">' +
+      '<b>ترابيزات المحل</b>' +
+      '<p class="hint" style="margin:6px 0 0">كل ترابيزة ليها كود QR ثابت. اطبع الكارت وحطه على الترابيزة، وأول ما العميل يمسحه الطلب بيوصل الكاشير مربوط بالترابيزة.</p>' +
+      '</div><div class="list">';
+    for (var i = 1; i <= TBL_COUNT; i++) {
+      var code = TBL_CODES[i] || "";
+      html += '<div class="card pad" style="padding:10px">' +
+        '<div style="display:flex;gap:8px;align-items:center">' +
+        '<b style="flex:1">ترابيزة ' + num(i) + '</b>' +
+        '<span class="badge badge--green">مفعّلة</span></div>' +
+        '<div class="hint" dir="ltr" style="font-family:ui-monospace,monospace">' + esc(code) + '</div>' +
+        '<div class="row" style="margin-top:8px">' +
+        '<button class="btn btn--sm btn--main" data-act="qr-table" data-no="' + num(i) + '">📱 الكود</button>' +
+        '<button class="btn btn--sm" data-act="print-qr" data-no="' + num(i) + '">🖨️ اطبع</button>' +
+        '</div></div>';
+    }
+    html += '</div>';
+    box.innerHTML = html;
   }
   function drawMgrShifts(box) {
     box.innerHTML = '<div class="empty">بنجيب الورديات…</div>';
@@ -1125,6 +1255,9 @@
     if (act === "set-status") return setStatus(t.getAttribute("data-id"), t.getAttribute("data-st"));
     if (act === "print") return printTicket(t.getAttribute("data-id"));
     if (act === "do-print") return doPrint();
+    if (act === "clear-table") return clearTable();
+    if (act === "qr-table") return showTableQr(num(t.getAttribute("data-no")));
+    if (act === "print-qr") return printQr(num(t.getAttribute("data-no")));
     if (act === "share-ticket") return shareTicket(t.getAttribute("data-id"));
     if (act === "driver-out") return driverAction("driver-out", t.getAttribute("data-id"));
     if (act === "driver-done") return driverAction("driver-done", t.getAttribute("data-id"));
@@ -1237,6 +1370,7 @@
 
   /* ---------- تشغيل ---------- */
   function start() {
+    readTableParam();
     S.route = parseHash();
     if (S.route.name === "cashier" || S.route.name === "driver") {
       setInterval(function () {
