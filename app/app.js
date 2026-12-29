@@ -22,6 +22,7 @@
     });
   }
   function num(v) { var n = Number(v); return isFinite(n) ? Math.round(n) : 0; }
+  function arNum(v) { return String(num(v)).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[+d]; }); }
   function money(n) { return num(n).toLocaleString("ar-EG-u-nu-latn") + " ج.م"; }
   function arTime(ts) {
     try {
@@ -266,7 +267,7 @@
     var url = tableUrl(no);
     return '<div class="qrcard">' +
       '<div class="qrcard__brand">مطعم لقمة</div>' +
-      '<div class="qrcard__no">ترابيزة <b>' + num(no) + '</b></div>' +
+      '<div class="qrcard__no">ترابيزة <b>' + arNum(no) + '</b></div>' +
       '<div class="qrcard__qr">' + qrSvg(url, 10) + '</div>' +
       '<div class="qrcard__hint">امسح واطلب</div>' +
       '<div class="qrcard__url" dir="ltr">' + esc(url.replace(/^https?:\/\//, "")) + '</div>' +
@@ -280,11 +281,11 @@
   function showTableQr(no) {
     var url = tableUrl(no);
     var img = qrDataUrl(url);
-    openSheet('<div class="sheet__h"><h3>ترابيزة ' + num(no) + '</h3>' +
+    openSheet('<div class="sheet__h"><h3>ترابيزة ' + arNum(no) + '</h3>' +
       '<button class="iconbtn" data-act="close-sheet" aria-label="إغلاق">✕</button></div>' +
       '<div class="qrcard">' +
       '<div class="qrcard__brand">مطعم لقمة</div>' +
-      '<div class="qrcard__no">ترابيزة <b>' + num(no) + '</b></div>' +
+      '<div class="qrcard__no">ترابيزة <b>' + arNum(no) + '</b></div>' +
       '<div class="qrcard__qr"><img alt="QR" src="' + img + '"></div>' +
       '<div class="qrcard__hint">امسح واطلب</div>' +
       '<div class="qrcard__url" dir="ltr">' + esc(url.replace(/^https?:\/\//, "")) + '</div>' +
@@ -316,7 +317,7 @@
       '<div class="hd__mark">ل</div>' +
       '<div class="hd__t"><h1>' + esc(title) + '</h1><p>' + esc(sub || "") + '</p></div>' +
       '<div class="hd__b">' + (right || "") + '</div>' +
-      '</div>' + (S.table && !S.staff ? '<div class="tblbar">🍽️ طلبك على ترابيزة <b>' + num(S.table.no) + '</b></div>' : "") + '</header>';
+      '</div>' + (S.table && !S.staff ? '<div class="tblbar">🍽️ طلبك على ترابيزة <b>' + arNum(S.table.no) + '</b></div>' : "") + '</header>';
   }
   function navCustomer(active) {
     var n = cartCount();
@@ -443,7 +444,7 @@
 
       html += '<div class="card" style="margin-top:10px"><div class="pad">' +
         (S.table
-          ? '<div class="tblbar" style="margin-bottom:8px">🍽️ الطلب على ترابيزة <b>' + num(S.table.no) + '</b></div>' +
+          ? '<div class="tblbar" style="margin-bottom:8px">🍽️ الطلب على ترابيزة <b>' + arNum(S.table.no) + '</b></div>' +
             '<button class="linkbtn" data-act="clear-table">مش قاعد على الترابيزة؟ اطلب توصيل</button>'
           : '<div class="seg" style="margin-bottom:12px">' +
             '<button data-mode="delivery" aria-pressed="' + (S.mode === "delivery") + '">توصيل</button>' +
@@ -507,7 +508,7 @@
       box.innerHTML = '<div class="card pad">' +
         (o.status === "rejected" ? '<div class="badge badge--red" style="margin-bottom:8px">الطلب اترفض — كلّمنا على 01093960624</div>' : "") +
         '<div class="code">' + esc(o.code) + '</div>' +
-        '<p class="center hint" style="margin:8px 0 0">' + (o.mode === "delivery" ? "توصيل" : o.mode === "pickup" ? "استلام من المحل" : (o.table_no ? "ترابيزة " + num(o.table_no) : "طلب ترابيزة")) + ' · ' + arTime(o.created_at) + '</p>' +
+        '<p class="center hint" style="margin:8px 0 0">' + (o.mode === "delivery" ? "توصيل" : o.mode === "pickup" ? "استلام من المحل" : (o.table_no ? "ترابيزة " + arNum(o.table_no) : "طلب ترابيزة")) + ' · ' + arTime(o.created_at) + '</p>' +
         '<div class="steps">' + steps + '</div>' +
         '<div class="ticket" style="margin-top:8px"><div class="ticket__h">الطلب</div>' + items +
         '<div class="ticket__d"></div>' +
@@ -702,7 +703,7 @@
       '<span class="ord__c">' + esc(o.code) + '</span>' +
       '<span class="ord__t">' + ago(o.created_at) + '</span></div>' +
       '<div class="ord__meta"><span class="badge badge--dim">' + (MODE_AR[o.mode] || o.mode) + '</span>' +
-      (o.mode === "table" && o.table_no ? '<span>ترابيزة ' + num(o.table_no) + '</span>' : "") +
+      (o.mode === "table" && o.table_no ? '<span>ترابيزة ' + arNum(o.table_no) + '</span>' : "") +
       (o.customer_name ? '<span>👤 ' + esc(o.customer_name) + '</span>' : "") +
       (o.customer_phone ? '<a href="tel:' + esc(o.customer_phone) + '">📞 ' + esc(o.customer_phone) + '</a>' : "") +
       '</div>' +
@@ -765,7 +766,7 @@
       '<div class="tk__sub" dir="ltr">' + esc(SHOP.phone) + '</div>' +
       '<div class="tk__hr"></div>' +
       '<div class="tk__code">' + esc(o.code) + '</div>' +
-      '<div class="tk__meta">' + arTime(o.created_at) + ' · ' + (MODE_AR[o.mode] || o.mode) + (o.table_no ? ' · ترابيزة ' + num(o.table_no) : '') + '</div>' +
+      '<div class="tk__meta">' + arTime(o.created_at) + ' · ' + (MODE_AR[o.mode] || o.mode) + (o.table_no ? ' · ترابيزة ' + arNum(o.table_no) : '') + '</div>' +
       (o.customer_name ? '<div class="tk__row"><span>الاسم</span><b>' + esc(o.customer_name) + '</b></div>' : '') +
       (o.customer_phone ? '<div class="tk__row"><span>تليفون</span><b dir="ltr">' + esc(o.customer_phone) + '</b></div>' : '') +
       (o.customer_address ? '<div class="tk__addr">' + esc(o.customer_address) + '</div>' : '') +
@@ -822,7 +823,7 @@
     blocks.push({ t: SHOP.phone, s: 13, a: "c" });
     blocks.push({ hr: 1 });
     blocks.push({ t: o.code, s: 20, b: 1, a: "c", ltr: 1 });
-    blocks.push({ t: arTime(o.created_at) + " · " + (MODE_AR[o.mode] || o.mode) + (o.table_no ? " · ترابيزة " + num(o.table_no) : ""), s: 13, a: "c" });
+    blocks.push({ t: arTime(o.created_at) + " · " + (MODE_AR[o.mode] || o.mode) + (o.table_no ? " · ترابيزة " + arNum(o.table_no) : ""), s: 13, a: "c" });
     if (o.customer_name) blocks.push({ l: "الاسم", r: o.customer_name, s: 14 });
     if (o.customer_phone) blocks.push({ l: "تليفون", r: o.customer_phone, s: 14, ltrR: 1 });
     if (o.customer_address) blocks.push({ t: o.customer_address, s: 13, wrap: 1 });
@@ -1121,7 +1122,7 @@
       var code = TBL_CODES[i] || "";
       html += '<div class="card pad" style="padding:10px">' +
         '<div style="display:flex;gap:8px;align-items:center">' +
-        '<b style="flex:1">ترابيزة ' + num(i) + '</b>' +
+        '<b style="flex:1">ترابيزة ' + arNum(i) + '</b>' +
         '<span class="badge badge--green">مفعّلة</span></div>' +
         '<div class="hint" dir="ltr" style="font-family:ui-monospace,monospace">' + esc(code) + '</div>' +
         '<div class="row" style="margin-top:8px">' +
