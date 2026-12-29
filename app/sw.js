@@ -1,5 +1,5 @@
 /* عامل الخدمة: التطبيق والمنيو بيفتحوا من غير نت، والطلبات محتاجة نت. */
-var V = "lokma-v1";
+var V = "lokma-v3";
 var SHELL = [
   "./",
   "./index.html",
@@ -50,6 +50,20 @@ self.addEventListener("fetch", function (e) {
         return r;
       }).catch(function () {
         return caches.match(req).then(function (m) { return m || caches.match("../data.json"); });
+      })
+    );
+    return;
+  }
+
+  /* ملفات التطبيق: أحدث نسخة من الشبكة الأول، ولو النت وقع من الكاش */
+  if (/\.(css|js|webmanifest)$/.test(url.pathname) || url.pathname.endsWith("/app/")) {
+    e.respondWith(
+      fetch(req).then(function (r) {
+        var copy = r.clone();
+        caches.open(V).then(function (c) { c.put(req, copy); });
+        return r;
+      }).catch(function () {
+        return caches.match(req).then(function (m) { return m || caches.match("./index.html"); });
       })
     );
     return;
