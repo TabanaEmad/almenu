@@ -105,19 +105,110 @@
     showNotice(removed, repriced);
   }
 
-  fetch(p + '/data.json', { cache: 'no-store' })
-    .then(function (r) {
+  /* كاش المنيو على جهاز الزائر.
+     أول زيارة بتحمّل data.json من الشبكة، والزيارات بعد كده بتفتح من الكاش
+     فورًا (ومش بتعمل طلب شبكة أصلًا لو الكاش لسه طازة)، والطلب في الخلفية
+     بحدّث الكاش للزيارة الجاية. لو الشبكة وقعت، الكاش هو اللي بيفتح المنيو.
+     الأسعار والأسماء بتتحسب تاني على السيرفر وقت الطلب (place_order)،
+     فمنيو قديم على الجهاز مش بيغيّر أي مبلغ اتدفع. */
+  var MENU_CACHE_KEY = 'almenu.menu.cache.v1';
+  var MENU_TTL = 5 * 60 * 1000;
+
+  function readMenuCache() {
+    try {
+      var raw = localStorage.getItem(MENU_CACHE_KEY);
+      if (!raw) return null;
+      var box = JSON.parse(raw);
+      if (!box || !box.at || !box.data || !box.data.sections) return null;
+      return box;
+    } catch (e) { return null; }
+  }
+
+  function saveMenuCache(d) {
+    try { localStorage.setItem(MENU_CACHE_KEY, JSON.stringify({ at: Date.now(), data: d })); } catch (e) {}
+  }
+
+  function start(d) {
+    if (!d || !d.sections || !d.sections.length) return false;
+    window.__MENU_DATA__ = d;
+    try { reconcileCart(d); } catch (e) {}
+    var s = document.createElement('script');
+    s.src = p + '/main.js';
+    s.onerror = fail;
+    document.body.appendChild(s);
+    return true;
+  }
+
+  function loadMenu(cb) {
+    /* cache: 'default' بيخلي المتصفح يستخدم ETag بتاع GitHub Pages
+       ويرجّع 304 بدل ما ينزّل الملف كله كل مرة. */
+    fetch(p + '/data.json', { cache: 'default' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(cb)
+      .catch(function () { cb(null); });
+  }
+
+  /* مصدر الأسعار الحقيقي: الداتابيز (نفس اللي التطبيق والكاشير بيقروا منها).
+     data.json بيفضل أساس المنيو (الأسماء والوصف والصور والاختيارات) ونسخة احتياطية
+     للسعر لو الداتابيز مش متاحة لحظيًا. */
+  var SUPA = 'https://tgduunwipsiqzkpgiqba.supabase.co';
+  var SUPA_KEY = 'sb_publishable__trNksfS7sHHooCOvpdUgw_lfAFOulO';
+
+  function applyDbPrices(d) {
+    if (!d || !d.items || !d.items.length) return Promise.resolve(d);
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var t = setTimeout(function () { if (ctrl) ctrl.abort(); }, 4000);
+    return fetch(SUPA + '/rest/v1/menu_items?select=id,price,active', {
+      headers: { apikey: SUPA_KEY, 'Accept-Profile': 'almenu' },
+      cache: 'no-store',
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
-    })
-    .then(function (d) {
-      if (!d || !d.sections || !d.sections.length) throw new Error('bad data');
-      window.__MENU_DATA__ = d;
-      try { reconcileCart(d); } catch (e) {}
-      var s = document.createElement('script');
-      s.src = p + '/main.js';
-      s.onerror = fail;
-      document.body.appendChild(s);
-    })
-    .catch(fail);
+    }).then(function (rows) {
+      clearTimeout(t);
+      if (!rows || !rows.length) return d;
+      var by = {};
+      rows.forEach(function (row) { by[row.id] = row; });
+      var changed = false;
+      d.items.forEach(function (it) {
+        var row = by[it.id];
+        if (!row) return;
+        if (Number(it.price) !== Number(row.price)) { it.price = Number(row.price); changed = true; }
+        if (row.active === false && !it.hidden) { it.hidden = true; changed = true; }
+        if (row.active === true && it.hidden) { it.hidden = false; changed = true; }
+      });
+      d.__pricesFromDb = true;
+      d.__pricesChanged = changed;
+      return d;
+    }).catch(function () {
+      clearTimeout(t);
+      d.__pricesFromDb = false;
+      return d;
+    });
+  }
+
+  function startWithDb(d) {
+    applyDbPrices(d).then(function (dd) { start(dd || d); });
+  }
+
+  var cached = readMenuCache();
+  if (cached && (Date.now() - cached.at) < MENU_TTL) {
+    /* كاش طازة للمنيو، والسعر بيتجاب من الداتابيز */
+    startWithDb(cached.data);
+  } else {
+    loadMenu(function (d) {
+      if (d && d.sections && d.sections.length) {
+        saveMenuCache(d);
+        startWithDb(d);
+      } else if (cached) {
+        startWithDb(cached.data);
+      } else {
+        fail();
+      }
+    });
+  }
 })();

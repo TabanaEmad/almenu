@@ -221,8 +221,19 @@
     }
     return out;
   }
-  // مرآة Supabase — بقت هي مسار الطلب نفسه: بترجّع كود الطلب من الداتابيز، أو فشل صريح
+  // نفس الطلب (نفس client_ref) بيتنادى مرة واحدة بس — أي نداء تاني بيرجع نفس الوعد
+  var mirrorInflight = {};
   function mirrorOrder(payload) {
+    var k = payload && payload.type === "order" && payload.id ? String(payload.id) : null;
+    if (!k) return mirrorOrderNow(payload);
+    if (mirrorInflight[k]) return mirrorInflight[k];
+    var pr = mirrorOrderNow(payload);
+    mirrorInflight[k] = pr;
+    var done = function () { setTimeout(function () { delete mirrorInflight[k]; }, 20000); };
+    pr.then(done, done);
+    return pr;
+  }
+  function mirrorOrderNow(payload) {
     function fail(reason, detail) { return { ok: false, reason: reason, detail: detail || "" }; }
     try {
       if (!payload || payload.type !== "order") return Promise.resolve(fail("not_order"));
@@ -736,7 +747,12 @@
       });
     });
     var send = $("[data-send]", sheet);
-    if (send) send.addEventListener("click", function () { sendFromSheet(); });
+    if (send) send.addEventListener("click", function () {
+      if (send.getAttribute("data-busy") === "1") return;
+      send.setAttribute("data-busy", "1");
+      send.setAttribute("disabled", "disabled");
+      sendFromSheet();
+    });
   }
 
   function openSheet() {
@@ -774,6 +790,7 @@
   }
 
   function sendFromSheet() {
+    if (inFlight) return;                 // دوسة مزدوجة = طلب واحد
     var cart = getCart();
     if (!cart.length) return;
     var inp = $("#tbl-notes", sheet);
@@ -802,7 +819,6 @@
       etaAt: slot ? Date.now() + slot * 60000 : null,
       text: orderText(kind, cart, table, note, { slot: slot })
     };
-    mirrorOrder(payload);   // مرآة Supabase — مش بتوقف الطلب لو فشلت
     submitOrder(payload);
   }
 

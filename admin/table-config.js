@@ -2,8 +2,12 @@
 window.TBL = {
   tables: 12,                                  // عدد ترابيزات المحل
   phone: "201093960624",                       // واتساب المحل (للرسالة البديلة بس)
-  bus: "https://ntfy.hostux.net/tablia-tbl-4k7q2m9x",       // قناة التشغيل
-  busTest: "https://ntfy.hostux.net/tablia-test-only-7k2", // قناة الاختبار (?env=test)
+  // قناة ntfy اتشالت من الإعدادات: الطلبات بقت تتسجل في الداتابيز ومفيش أي طلب بيتنشر على قناة عامة.
+  // مرآة الطلبات على Supabase (المفتاح العام آمن في الصفحة — الصلاحيات في الداتابيز)
+  supa: {
+    url: "https://tgduunwipsiqzkpgiqba.supabase.co",
+    key: "sb_publishable__trNksfS7sHHooCOvpdUgw_lfAFOulO"
+  },
   cartKey: "almenu.cart.v1",                   // مفتاح سلة منيو لقمة
   brand: "لقمة",
   // كود ثابت لكل ترابيزة — لازم يطابق رقم الترابيزة، والاتنين لازم يبقوا في نفس الكود المطبوع
